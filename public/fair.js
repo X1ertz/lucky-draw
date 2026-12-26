@@ -64,35 +64,56 @@ const Fair = (() => {
     }
   }
 
-  // ---------- มือ ----------
-  const SKIN = '#f3b48c', SKIN2 = '#d98f68'
-  function limb(pts, w, fill) { g.lineCap = g.lineJoin = 'round'; for (const [c, k] of [[INK, w + 9], [fill, w]]) { g.strokeStyle = c; g.lineWidth = k; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); g.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]); g.stroke() } }
-  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
-  function thumb(k, w) {
-    limb([[-46, -150], mix([-112, -112], [-98, -92], k), mix([-122 + w * 4, -34], [-64, -26], k)], 33, SKIN)
+  // ---------- มือ (มองจากหลังมือ ปลายนิ้วชี้ลง) ----------
+  const SKIN = '#f8c4a0', SHADE = '#e79a74', LINE = '#a8573a', mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
+  // นิ้วเรียวตามเส้นโค้ง: โคนกว้าง w0 ปลายกว้าง w1 ปลายมน
+  function finger(q, w0, w1) {
+    const at = t => { const u = 1 - t; return [0, 1].map(i => u * u * u * q[0][i] + 3 * u * u * t * q[1][i] + 3 * u * t * t * q[2][i] + t * t * t * q[3][i]) }
+    const L = [], Rr = [], n = 18; let dir = 0
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = at(Math.max(0, t - .02)), b = at(Math.min(1, t + .02)), p = at(t); dir = Math.atan2(b[1] - a[1], b[0] - a[0])
+      const w = (w0 + (w1 - w0) * t + 1.6 * Math.exp(-(((t - .5) / .1) ** 2))) / 2 // ข้อนิ้วนูนเล็กน้อย
+      L.push([p[0] + Math.sin(dir) * w, p[1] - Math.cos(dir) * w]); Rr.push([p[0] - Math.sin(dir) * w, p[1] + Math.cos(dir) * w])
+    }
+    const P = new Path2D(), e = at(1); P.moveTo(...L[0]); for (const p of L.slice(1)) P.lineTo(...p)
+    P.ellipse(e[0], e[1], w1 * .56, w1 / 2, dir, -Math.PI / 2, Math.PI / 2); for (const p of Rr.reverse()) P.lineTo(...p); P.closePath()
+    return { P, e, dir, w: w1, mid: at(.5), mdir: Math.atan2(at(.55)[1] - at(.45)[1], at(.55)[0] - at(.45)[0]) }
   }
+  function ink(P, w = 8) { g.strokeStyle = INK; g.lineWidth = w; g.stroke(P) }
+  function skin(f, nail = true) {
+    g.fillStyle = '#efae88'; g.fill(f.P); g.save(); g.clip(f.P)
+    g.save(); g.translate(-5.5, -1.5); g.fillStyle = SKIN; g.fill(f.P); g.restore()
+    g.fillStyle = '#ff9c86'; g.globalAlpha = .28; g.beginPath(); g.arc(f.e[0], f.e[1], f.w * .75, 0, TAU); g.fill(); g.globalAlpha = 1
+    g.restore(); g.strokeStyle = LINE; g.lineWidth = 2; g.stroke(f.P)
+    g.save(); g.translate(...f.mid); g.rotate(f.mdir); g.strokeStyle = SHADE; g.lineWidth = 2.6; for (const x of [-3, 4]) { g.beginPath(); g.moveTo(x, -6); g.quadraticCurveTo(x + 2.5, 0, x, 6); g.stroke() } g.restore()
+    if (!nail) return
+    g.save(); g.translate(...f.e); g.rotate(f.dir); g.fillStyle = '#ffe0d6'; g.strokeStyle = '#d9866c'; g.lineWidth = 2; g.beginPath(); g.moveTo(-9, -f.w * .27); g.bezierCurveTo(-13, -f.w * .1, -13, f.w * .1, -9, f.w * .27); g.lineTo(3, f.w * .29); g.bezierCurveTo(f.w * .5, f.w * .24, f.w * .5, -f.w * .24, 3, -f.w * .29); g.closePath(); g.fill(); g.stroke()
+    g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-5, -f.w * .13); g.lineTo(4, -f.w * .14); g.stroke(); g.restore()
+  }
+  const thumbOf = (k, w) => finger([[-34, -178], mix([-74, -158], [-78, -150], k), mix([-98, -120], [-96, -100], k), mix([-102 + w * 3, -66], [-68, -42], k)], 44, 29)
+  const FOLD = [ // ท่ากาง → ท่ากำรอบไข่ [จุดคุมโค้ง 4 จุด], กว้างโคน, กว้างปลาย
+    [[[44, -104], [52, -72], [60, -40], [63, -10]], [[42, -104], [66, -84], [68, -44], [48, -22]], 27, 20],
+    [[[17, -100], [21, -60], [26, -18], [26, 20]], [[16, -100], [28, -78], [31, -30], [21, 0]], 30, 22],
+    [[[-13, -98], [-14, -54], [-13, -8], [-14, 34]], [[-13, -98], [-16, -74], [-16, -24], [-10, 7]], 31, 23],
+    [[[-43, -102], [-50, -62], [-54, -20], [-53, 14]], [[-42, -102], [-59, -80], [-59, -32], [-41, -3]], 30, 22],
+  ]
+  const PALM = new Path2D('M-33 -222 C-35 -204 -46 -192 -56 -172 C-66 -150 -63 -124 -59 -104 C-56 -88 -42 -83 -29 -87 C-20 -80 -6 -79 2 -86 C10 -80 26 -81 32 -89 C42 -86 57 -90 59 -106 C62 -132 57 -160 47 -182 C39 -198 34 -208 33 -222 Z')
+  const ARM = new Path2D('M-33 -214 C-34 -262 -46 -330 -50 -480 L50 -480 C48 -330 35 -262 33 -214 Z')
+  function thumb(k, w) { const f = thumbOf(k, w); ink(f.P); skin(f) }
   function hand(k, w) { // k: 0 กาง → 1 กำ, w: ขยับนิ้ว
-    // แขนและแขนเสื้อลายดอก
-    g.lineJoin = 'round'
-    g.beginPath(); g.moveTo(-37, -196); g.lineTo(-52, -470); g.lineTo(52, -470); g.lineTo(37, -196); g.closePath(); g.fillStyle = SKIN; g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke()
-    g.fillStyle = SKIN2; g.globalAlpha = .45; g.beginPath(); g.moveTo(14, -200); g.lineTo(24, -470); g.lineTo(50, -470); g.lineTo(35, -200); g.fill(); g.globalAlpha = 1
-    // หลังมือ
-    g.beginPath(); g.moveTo(-37, -214); g.bezierCurveTo(-44, -190, -68, -170, -67, -118); g.bezierCurveTo(-67, -92, -60, -80, -48, -76); g.lineTo(50, -76); g.bezierCurveTo(62, -80, 68, -96, 66, -122); g.bezierCurveTo(64, -170, 44, -190, 37, -214); g.closePath()
-    g.fillStyle = SKIN; g.fill(); g.stroke(); g.fillRect(-34.5, -222, 69, 16)
-    // นิ้ว
-    const F = [[-46, 82, -1.5], [-15, 98, -.5], [16, 94, .6], [46, 74, 1.7]]
-    F.forEach(([x, len, d], i) => {
-      const o = Math.sin(w * 2 + i * 1.3) * 7
-      const mid = mix([x + d * 12, -78 + len * .5], [x * 1.12, -44], k), end = mix([x + d * 22 + o, -78 + len], [x * .82, -14 + Math.abs(x) * -.12], k)
-      limb([[x, -88], mid, end], 29, SKIN)
-      g.strokeStyle = SKIN; g.lineWidth = 29; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x, -108); g.lineTo(x, -80); g.stroke(); g.lineCap = 'round'
-      const a = Math.atan2(end[1] - mid[1], end[0] - mid[0]) - Math.PI / 2
-      g.save(); g.translate(end[0], end[1]); g.rotate(a); g.fillStyle = '#ffe1cf'; g.beginPath(); g.ellipse(0, 3, 8.5, 10, 0, 0, TAU); g.fill(); g.restore()
-      g.strokeStyle = SKIN2; g.lineWidth = 3; g.beginPath(); g.arc(mid[0] * .5 + x * .5, (mid[1] - 84) / 2 - 2, 8, .5, Math.PI - .5); g.stroke()
-    })
-    g.strokeStyle = SKIN2; g.lineWidth = 3; for (const x of [-30, 1, 31]) { g.beginPath(); g.moveTo(x, -98); g.lineTo(x * .9, -122); g.stroke() }
+    g.lineCap = g.lineJoin = 'round'
+    const F = FOLD.map(([a, b, w0, w1], i) => { const o = Math.sin(w * 2 + i * 1.3) * (1 - k); return finger(a.map((p, n) => { const m = mix(p, b[n], k); return [m[0] + o * n * 1.6, m[1] + o * n * 1.1] }), w0, w1) }), th = thumbOf(k, Math.sin(w))
+    const above = f => { g.save(); g.beginPath(); g.rect(-200, -400, 400, 400 - 92); g.clip(); f(); g.restore() } // โคนนิ้วโป้งต่อกับฝ่ามือ ส่วนปลายอยู่หลังไข่
+    ink(ARM); ink(PALM); F.forEach(f => ink(f.P))
+    above(() => skin(th, false)); F.forEach(f => skin(f)); g.fillStyle = SKIN; g.fill(PALM); g.fill(ARM)
+    // เงาและรายละเอียดหลังมือ
+    g.save(); g.clip(PALM); g.strokeStyle = SHADE; g.globalAlpha = .45; g.lineWidth = 13; g.beginPath(); g.moveTo(38, -222); g.bezierCurveTo(44, -200, 66, -160, 62, -98); g.stroke(); g.globalAlpha = 1; g.restore()
+    g.save(); g.clip(ARM); g.strokeStyle = SHADE; g.globalAlpha = .45; g.lineWidth = 20; g.beginPath(); g.moveTo(37, -210); g.bezierCurveTo(39, -262, 52, -330, 54, -480); g.stroke(); g.globalAlpha = 1; g.restore()
+    for (const x of [-43, -13, 17, 43]) { g.fillStyle = '#ff9c86'; g.globalAlpha = .22; g.beginPath(); g.ellipse(x, -106, 12, 9, 0, 0, TAU); g.fill(); g.globalAlpha = 1; g.strokeStyle = SHADE; g.lineWidth = 2.8; g.beginPath(); g.arc(x, -113, 8, .5, Math.PI - .5); g.stroke() }
+    g.strokeStyle = LINE; g.lineWidth = 3; for (const [x, y] of [[-28, -86], [2, -85], [31, -88]]) { g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + .6, y + 3); g.stroke() }
+    g.beginPath(); g.moveTo(-60, -124); g.quadraticCurveTo(-51, -138, -53, -152); g.stroke()
     // สายสิญจน์
-    for (const [y, c] of [[-232, '#fff'], [-242, '#ffe9b0'], [-252, '#fff']]) { g.strokeStyle = INK; g.lineWidth = 10; g.beginPath(); g.moveTo(-39, y); g.quadraticCurveTo(0, y + 11, 39, y); g.stroke(); g.strokeStyle = c; g.lineWidth = 6; g.stroke() }
+    for (const [y, c] of [[-236, '#fff'], [-246, '#ffe9b0'], [-256, '#fff']]) { g.strokeStyle = INK; g.lineWidth = 10; g.beginPath(); g.moveTo(-36, y); g.quadraticCurveTo(0, y + 11, 36, y); g.stroke(); g.strokeStyle = c; g.lineWidth = 6; g.stroke() }
     // แขนเสื้อ
     g.beginPath(); g.moveTo(-88, -356); g.quadraticCurveTo(0, -334, 88, -356); g.lineTo(122, -1500); g.lineTo(-122, -1500); g.closePath(); g.fillStyle = '#148f86'; g.fill(); g.save(); g.clip()
     for (let i = 0; i < 26; i++) { const y = -400 - i * 44, x = ((i * 71) % 190) - 95, c = ['#ffc72c', '#ff6f91', '#fff6da'][i % 3]; g.fillStyle = c; for (let j = 0; j < 5; j++) { const a = j / 5 * TAU + i; g.beginPath(); g.ellipse(x + Math.cos(a) * 13, y + Math.sin(a) * 13, 11, 8, a, 0, TAU); g.fill() } g.fillStyle = i % 3 ? '#ffc72c' : '#c8102e'; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill() }
