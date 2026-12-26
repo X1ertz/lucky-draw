@@ -45,7 +45,6 @@ body{background:var(--red);color:#fff;height:100dvh;overflow:hidden}
 <div class="ctl"><button id="back">หน้า QR</button><button id="full">เต็มจอ + เสียง</button></div>
 <script>
 const $ = id => document.getElementById(id), pad = n => String(n).padStart(3, '0'), TAU = Math.PI * 2
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 let ac, run = 0
 async function get(u) { const r = await fetch('/api/admin/' + u); if (r.status === 401) location.href = '/admin'; if (!r.ok) throw Error(); return r.json() }
 async function qr() { try { $('qr').innerHTML = (await get('qr')).svg } catch { setTimeout(qr, 3000) } }
@@ -114,7 +113,7 @@ async function start(id) {
     if (hold) { if (now >= hold) { hold = 0; if (i + 1 < N) next(now); else return finish(d, me) } return requestAnimationFrame(frame) }
     const p = Math.min(1, (now - begin) / (land - begin)), e = 1 - (1 - p) ** 3.4
     angle = from + (to - from) * e
-    if (!calm || p === 1) $('cv').style.transform = `rotate(${angle}rad)`
+    $('cv').style.transform = `rotate(${angle}rad)`
     const k = Math.floor((((-angle % TAU) + TAU) % TAU) / (TAU / list.length)) % list.length
     if (k !== seg) { seg = k; if (p < 1) $('now').textContent = pad(list[k][0]); if (now - lastTick > 45) { lastTick = now; tone(520 + 200 * (1 - p), .035, .12) } }
     if (p === 1) { won(); hold = now + (i + 1 < N ? Math.min(900, d.spin * .22) : 2600) }
