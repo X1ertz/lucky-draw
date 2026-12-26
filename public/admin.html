@@ -36,14 +36,14 @@ dialog h2{font-size:22px;margin-bottom:14px}dialog .acts{margin-top:16px}dialog 
 <header><div class="in"><div class="row"><h1 id="title"></h1><a class="btn gold" href="/screen#qr" target="wheel">เปิดจอใหญ่</a></div><p class="stats" id="stats"></p></div></header>
 <nav><div class="in" role="tablist"><button data-tab="prizes">ของรางวัล</button><button data-tab="wins">ผู้โชคดี</button><button data-tab="people">ผู้ร่วมงาน</button><button data-tab="set">ตั้งค่า</button></div></nav>
 <main class="in">
-  <section id="prizes"><button class="big plain" data-act="addPrize">+ เพิ่มของรางวัล</button><div id="lprizes"></div></section>
+  <section id="prizes"><button class="big plain" data-act="addPrize">+ เพิ่มของรางวัล</button><div id="lprizes"></div><button class="big plain danger" data-act="resetWins" id="rs" style="margin-top:24px">รีเซ็ตผลการจับ (รายชื่อยังอยู่)</button></section>
   <section id="wins"><div id="lwins"></div></section>
   <section id="people"><button class="big plain" data-act="addPerson">+ เพิ่มคนที่ไม่มีมือถือ</button><input id="q" type="search" placeholder="ค้นหาชื่อ เบอร์ หรือหมายเลข" aria-label="ค้นหาผู้ร่วมงาน"><div id="lpeople"></div></section>
   <section id="set"><div class="set">
     <button class="plain" data-act="rename">แก้ไขชื่องาน</button>
     <button class="plain" data-act="toggle" id="tg"></button>
     <a class="btn plain" href="/api/admin/csv">ดาวน์โหลดรายชื่อผู้โชคดี (เปิดใน Excel ได้)</a>
-    <button class="plain danger" data-act="resetWins">ล้างผลการจับ แต่เก็บรายชื่อไว้ (ใช้หลังซ้อม)</button>
+    <button class="plain danger" data-act="resetWins">รีเซ็ตผลการจับ แต่เก็บรายชื่อไว้ (ใช้หลังซ้อม)</button>
     <button class="plain danger" data-act="resetAll">เริ่มงานใหม่ ลบรายชื่อและผลทั้งหมด</button>
   </div></section>
 </main></div>
@@ -77,6 +77,7 @@ function render() {
     ${left ? `<a class="btn go" href="/screen#${p.id}" target="wheel">${S.busy ? 'กำลังหมุน…' : 'เปิดวงล้อ'}</a>` : ''}
     <button class="plain" data-act="editPrize">แก้ไข</button><button class="plain" data-act="delPrize">ลบ</button></div></div>`
   }).join('') || '<p class="empty">ยังไม่มีของรางวัล กดปุ่มด้านบนเพื่อเพิ่มชิ้นแรก</p>'
+  $('rs').hidden = !S.wins.length; $('rs').disabled = S.busy
   let last
   $('lwins').innerHTML = [...S.wins].reverse().map(w => {
     const h = w.prizeName !== last ? `<h2 class="sub">${esc(last = w.prizeName)}</h2>` : ''
@@ -117,7 +118,7 @@ const acts = {
   delPerson: id => ask({ title: `ลบ ${S.people.find(p => p.id === id).name}?`, msg: 'บัตรในมือถือของคนนี้จะใช้ไม่ได้อีก', ok: 'ลบ', run: () => api('admin/person/delete', { id }) }),
   rename: () => ask({ title: 'ชื่องาน', fields: [{ label: 'ชื่องาน', name: 'title', value: S.title }], run: d => api('admin/settings', d) }),
   toggle: () => api('admin/settings', { open: !S.open }),
-  resetWins: () => ask({ title: 'ล้างผลการจับทั้งหมด?', msg: 'ของรางวัลกลับมาครบ ทุกคนกลับมามีสิทธิ์ และย้อนกลับไม่ได้', ok: 'ล้างผล', run: () => api('admin/reset', {}) }),
+  resetWins: () => ask({ title: 'รีเซ็ตผลการจับทั้งหมด?', msg: 'ของรางวัลกลับมาครบ ทุกคนกลับมามีสิทธิ์ รายชื่อยังอยู่ ย้อนกลับไม่ได้', ok: 'รีเซ็ต', run: () => api('admin/reset', {}) }),
   resetAll: () => ask({ title: 'เริ่มงานใหม่?', msg: `จะลบรายชื่อ ${S.people.length} คนและผลทั้งหมด ย้อนกลับไม่ได้ รายการของรางวัลยังอยู่`, ok: 'ลบทั้งหมด', run: () => api('admin/reset', { people: true }) }),
 }
 document.addEventListener('click', async e => {
