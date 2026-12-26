@@ -8,8 +8,12 @@ import { active, levels, minLevel, holders, promote, given, pick, winnersOf, whe
 
 const env = process.env
 const PASSWORD = env.ADMIN_PASSWORD || ''
-// เวลาหมุนวงล้อต่อรางวัล (มิลลิวินาที) รวมทั้งการสุ่มไม่เกินราว 40 วินาที
-const spinMs = n => n === 1 ? 7000 : n <= 5 ? 5000 : n <= 10 ? 3500 : Math.min(3500, 40000 / n)
+// เวลาหมุนวงล้อต่อรางวัล (มิลลิวินาที) รวมทั้งการสุ่มไม่เกินราว 50 วินาที
+const spinMs = n => n === 1 ? 7000 : n <= 5 ? 6000 : n <= 10 ? 4500 : Math.min(4500, 50000 / n)
+const PRIZE_MS = 6500 // เวลาหมุนวงล้อเลือกของรางวัล
+const picking = db => Math.max(0, (db.pick ? db.pick.at + PRIZE_MS : 0) - Date.now())
+// ของรางวัลที่ยังแจกได้: ยังเหลือ และยังมีคนที่ไม่เคยได้ชนิดนี้
+const openPrizes = db => db.prizes.filter(p => p.qty > given(db, p.id) && wheelFor(db, p.id).can)
 const MAX_PEOPLE = 3000
 
 // ---------- ตัวช่วย ----------
@@ -118,14 +122,14 @@ const guestApi = {
 const prizeOf = (db, id) => need(db.prizes.find(p => p.id === id), 'ไม่พบของรางวัลนี้', 404)
 const personOf = (db, id) => need(db.people.find(p => p.id === id), 'ไม่พบผู้ร่วมงานนี้', 404)
 const winOf = (db, id) => need(db.wins.find(w => w.id === id), 'ไม่พบรายการนี้', 404)
-const idle = db => need(Date.now() >= db.busyUntil, 'กำลังสุ่มอยู่ รอสักครู่', 409)
+const idle = db => need(Date.now() >= db.busyUntil && !picking(db), 'กำลังสุ่มอยู่ รอสักครู่', 409)
 const qtyOf = v => { const n = Number(v); need(Number.isInteger(n) && n >= 1 && n <= 9999, 'จำนวนต้องเป็น 1 ขึ้นไป'); return n }
 
 const adminApi = {
   'GET state': db => {
     const lv = levels(db), m = minLevel(db, lv), a = active(db), has = holders(db)
     return {
-      title: db.title, open: db.open, busy: Date.now() < db.busyUntil,
+      title: db.title, open: db.open, busy: Date.now() < db.busyUntil || picking(db) > 0,
       round: m + 1, eligible: a.filter(p => lv.get(p.id) === m).length, activeCount: a.length, waiting: a.filter(p => !has.has(p.id)).length,
       prizes: db.prizes.map(p => ({ ...p, given: given(db, p.id) })),
       people: db.people.map(p => ({ id: p.id, no: p.no, name: p.name, phone: p.phone, active: p.active, eligible: p.active && lv.get(p.id) === m })),
@@ -147,14 +151,20 @@ const adminApi = {
     } else db.prizes.push({ id: rand(9), name, qty })
   },
   'POST prize/delete': (db, b) => { idle(db); const p = prizeOf(db, b.id); db.prizes = db.prizes.filter(x => x !== p) },
+  'POST spin': db => { // หมุนวงล้อเลือกของรางวัล ทุกชนิดที่ยังแจกได้มีโอกาสเท่ากัน
+    idle(db); need(active(db).length, 'ยังไม่มีผู้ลงทะเบียน')
+    const list = openPrizes(db); need(list.length, 'ไม่มีของรางวัลที่แจกได้แล้ว')
+    db.pick = { id: rand(6), at: Date.now(), prizeId: list[crypto.randomInt(list.length)].id, list: list.map(p => [p.id, p.name]) }
+  },
   'POST draw': (db, b) => {
     idle(db)
     const p = prizeOf(db, b.id), n = qtyOf(b.n)
     need(n <= p.qty - given(db, p.id), 'ของรางวัลเหลือไม่พอ')
     need(active(db).length, 'ยังไม่มีผู้ลงทะเบียน')
-    const had = winnersOf(db, p.id), { can } = wheelFor(db, p.id)
+    const had = winnersOf(db, p.id), { can, list } = wheelFor(db, p.id)
     need(can, 'ทุกคนได้รางวัลนี้ครบแล้ว')
-    need(n <= can, `เหลือคนที่ยังไม่เคยได้รางวัลนี้ ${can} คน สุ่มได้ไม่เกินนี้`)
+    // จับได้ไม่เกินคนในรอบนี้ จึงไม่มีใครได้ชิ้นถัดไปปนกับคนที่ยังรอชิ้นแรก
+    need(n <= list.length, `รอบนี้เหลือคนมีสิทธิ์ ${list.length} คน จับได้ไม่เกินนี้`)
     const stages = []
     return award(db, p, pick(db, n, had, stages), rand(9), stages)
   },
@@ -182,7 +192,7 @@ const adminApi = {
     idle(db)
     db.wins = []
     if (b.people) { db.people = []; db.seq = 0 } else for (const p of db.people) { p.level = 0; p.active = true }
-    db.winV++; db.draw = null
+    db.winV++; db.draw = null; db.pick = null
   },
 }
 
@@ -229,14 +239,18 @@ async function route(req) {
   need(p.startsWith('admin/'), 'ไม่พบ', 404)
   need(isAdmin(db, req), 'กรุณาเข้าสู่ระบบ', 401)
   const k = req.method + ' ' + p.slice(6)
-  if (k === 'GET live') { const wait = Math.max(0, db.busyUntil - Date.now()); return json({ v: db.ver + (wait ? revealed(db).length : 'r'), title: db.title, count: db.people.length, wait, draw: db.draw?.id || '' }) }
+  if (k === 'GET live') { const wait = Math.max(0, db.busyUntil - Date.now()), spinning = picking(db); return json({ v: db.ver + (wait ? revealed(db).length : 'r') + (spinning ? 's' : ''), pick: db.pick?.id || '', spinning, title: db.title, count: db.people.length, wait, draw: db.draw?.id || '' }) }
   if (k === 'GET ready') { // หน้าเตรียมหมุนของรางวัลหนึ่งชิ้น
     const prizes = db.prizes.map(x => ({ id: x.id, name: x.name, qty: x.qty, left: x.qty - given(db, x.id) }))
-    const p = prizes.find(x => x.id === url.searchParams.get('id')) || prizes.find(x => x.left) || prizes[0]
-    if (!p) return json({ prizes })
+    const open = new Set(openPrizes(db).map(x => x.id)), has = holders(db), a = active(db)
+    for (const x of prizes) x.open = open.has(x.id)
+    const sum = { prizes, people: a.length, waiting: a.filter(x => !has.has(x.id)).length, round: minLevel(db) + 1 }
+    const p = prizes.find(x => x.id === url.searchParams.get('id'))
+    if (!p) return json(sum)
     const { can, list } = wheelFor(db, p.id)
-    return json({ prizes, prize: p, people: active(db).length, can, list: list.map(x => [x.no, x.name]) })
+    return json({ ...sum, prize: p, can, eggs: list.length })
   }
+  if (k === 'GET pick') { const d = need(db.pick, 'ยังไม่มีการหมุน', 404); return json({ ...d, spin: PRIZE_MS, elapsed: Date.now() - d.at }) }
   if (k === 'GET wheel') {
     const d = need(db.draw?.stages && db.draw, 'ยังไม่มีการสุ่ม', 404), names = new Map(db.people.map(x => [x.no, x.name]))
     return json({ id: d.id, prizeId: d.prizeId, prize: d.prize, spin: d.spin, elapsed: Date.now() - d.at, winners: d.winners, stages: d.stages.map(s => ({ from: s.from, list: s.nos.map(no => [no, names.get(no) || '']) })) })

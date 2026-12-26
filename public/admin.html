@@ -8,6 +8,7 @@
 header{background:var(--red);color:#fff}
 .in{max-width:920px;margin:auto;padding:20px 16px}
 .bk{min-height:44px;padding:6px 16px;margin-bottom:12px;font-weight:400}header .bk{background:var(--deep)}
+header .hq{background:var(--deep)}#sum{background:#f7eef0;border-radius:12px;padding:12px 16px}#sum.bad{background:var(--gold)}
 header .row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 header h1{font-size:26px;flex:1 1 260px}
 .stats{margin-top:8px;font-size:17px}.stats b{font-weight:600;color:var(--gold);font-size:22px;padding:0 2px}
@@ -34,10 +35,10 @@ dialog h2{font-size:22px;margin-bottom:14px}dialog .acts{margin-top:16px}dialog 
 </style></head><body>
 <div id="login" hidden><form><a class="btn plain bk" href="/">← กลับ</a><h1>ผู้จัดงาน</h1><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="err" id="lerr" role="alert"></p><button>เข้าสู่ระบบ</button></form></div>
 <div id="app" hidden>
-<header><div class="in"><button class="bk" id="bk">← กลับ</button><div class="row"><h1 id="title"></h1><a class="btn gold" href="/screen#qr" target="wheel">เปิดจอใหญ่</a></div><p class="stats" id="stats"></p></div></header>
+<header><div class="in"><button class="bk" id="bk">← กลับ</button><div class="row"><h1 id="title"></h1><div class="acts"><a class="btn hq" href="/screen#qr" target="wheel">จอ QR</a><a class="btn gold" href="/screen#wheel" target="wheel">เริ่มจับรางวัล</a></div></div><p class="stats" id="stats"></p></div></header>
 <nav><div class="in" role="tablist"><button data-tab="prizes">ของรางวัล</button><button data-tab="wins">ผู้โชคดี</button><button data-tab="people">ผู้ร่วมงาน</button><button data-tab="set">ตั้งค่า</button></div></nav>
 <main class="in">
-  <section id="prizes"><button class="big plain" data-act="addPrize">+ เพิ่มของรางวัล</button><div id="lprizes"></div><button class="big plain danger" data-act="resetWins" id="rs" style="margin-top:24px">รีเซ็ตผลการจับ (รายชื่อยังอยู่)</button></section>
+  <section id="prizes"><button class="big plain" data-act="addPrize">+ เพิ่มของรางวัล</button><p id="sum"></p><div id="lprizes"></div><button class="big plain danger" data-act="resetWins" id="rs" style="margin-top:24px">รีเซ็ตผลการจับ (รายชื่อยังอยู่)</button></section>
   <section id="wins"><div id="lwins"></div></section>
   <section id="people"><button class="big plain" data-act="addPerson">+ เพิ่มคนที่ไม่มีมือถือ</button><input id="q" type="search" placeholder="ค้นหาชื่อ เบอร์ หรือหมายเลข" aria-label="ค้นหาผู้ร่วมงาน"><div id="lpeople"></div></section>
   <section id="set"><div class="set">
@@ -78,10 +79,13 @@ function render() {
   $('lprizes').innerHTML = S.prizes.map(p => {
     const left = p.qty - p.given
     return `<div class="item ${left ? '' : 'done'}"><div><h3>${esc(p.name)}</h3><p>${left ? `เหลือ ${left} จาก ${p.qty} รางวัล` : `แจกครบ ${p.qty} รางวัลแล้ว`}</p></div><div class="acts" data-id="${p.id}">
-    ${left ? `<a class="btn go" href="/screen#${p.id}" target="wheel">${S.busy ? 'กำลังหมุน…' : 'เปิดวงล้อ'}</a>` : ''}
+    ${left ? `<a class="btn go" href="/screen#${p.id}" target="wheel">${S.busy ? 'กำลังจับ…' : 'จับรางวัลนี้'}</a>` : ''}
     <button class="plain" data-act="editPrize">แก้ไข</button><button class="plain" data-act="delPrize">ลบ</button></div></div>`
   }).join('') || '<p class="empty">ยังไม่มีของรางวัล กดปุ่มด้านบนเพื่อเพิ่มชิ้นแรก</p>'
   $('bk').hidden = tab === 'prizes'
+  const total = S.prizes.reduce((n, p) => n + p.qty, 0), N = S.activeCount, big = S.prizes.filter(p => p.qty > N).map(p => p.name)
+  $('sum').hidden = !S.prizes.length || !N; $('sum').className = total < N || big.length ? 'bad' : ''
+  $('sum').textContent = `ของรางวัลรวม ${total} ชิ้น แขก ${N} คน: ` + (total < N ? `ขาดอีก ${N - total} ชิ้น จึงจะได้ครบทุกคน` : big.length ? `${big.join(', ')} มีมากกว่าจำนวนแขก จึงแจกไม่หมด เพราะแต่ละคนได้ชนิดละ 1 ชิ้น` : total === N ? 'ได้คนละ 1 ชิ้นพอดี' : `ทุกคนได้ ${Math.floor(total / N)} ชิ้น` + (total % N ? ` และมี ${total % N} คนได้ ${Math.floor(total / N) + 1} ชิ้น` : ''))
   $('rs').hidden = !S.wins.length; $('rs').disabled = S.busy
   let last
   $('lwins').innerHTML = [...S.wins].reverse().map(w => {
@@ -90,7 +94,7 @@ function render() {
       w.status === 'void' ? '<span class="tag">ไม่มารับ สุ่มใหม่แล้ว</span>' :
       w.status === 'claimed' ? '<span class="tag g">รับแล้ว</span><button class="plain" data-act="unclaim">แก้กลับ</button>' :
       `<button data-act="claim">รับแล้ว</button><button class="plain" data-act="reroll" ${S.busy ? 'disabled' : ''}>ไม่มารับ สุ่มใหม่</button>`}</div></div>`
-  }).join('') || '<p class="empty">ยังไม่มีผู้โชคดี ไปที่แท็บของรางวัลแล้วเปิดวงล้อ</p>'
+  }).join('') || '<p class="empty">ยังไม่มีผู้โชคดี กดเริ่มจับรางวัลด้านบน</p>'
   people()
 }
 function people() {
