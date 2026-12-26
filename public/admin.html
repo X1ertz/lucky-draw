@@ -72,7 +72,7 @@ async function load() {
 }
 function render() {
   $('title').textContent = S.title
-  $('stats').innerHTML = `ลงทะเบียน <b>${S.people.length}</b> คน · รอบที่ <b>${S.round}</b> มีสิทธิ์ลุ้น <b>${S.eligible}</b> คน`
+  $('stats').innerHTML = `ลงทะเบียน <b>${S.people.length}</b> คน · รอบที่ <b>${S.round}</b> มีสิทธิ์ลุ้น <b>${S.eligible}</b> คน${S.busy || !S.wins.length ? '' : S.waiting ? ` · ยังไม่ได้ของ <b>${S.waiting}</b> คน` : ' · ได้ของครบทุกคนแล้ว'}`
   $('tg').textContent = S.open ? 'ปิดรับลงทะเบียน' : 'เปิดรับลงทะเบียน'
   document.querySelectorAll('nav button').forEach(b => { b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', b.dataset.tab === tab); $(b.dataset.tab).hidden = b.dataset.tab !== tab })
   $('lprizes').innerHTML = S.prizes.map(p => {

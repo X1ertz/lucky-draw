@@ -4,7 +4,7 @@ import * as webpush from 'web-push'
 import QRCode from 'qrcode'
 import { waitUntil } from '@vercel/functions'
 import { ready, redis, load, update, rand } from '../lib/store.js'
-import { active, minLevel, given, pick, winnersOf, wheelFor } from '../lib/rules.js'
+import { active, levels, minLevel, holders, promote, given, pick, winnersOf, wheelFor } from '../lib/rules.js'
 
 const env = process.env
 const PASSWORD = env.ADMIN_PASSWORD || ''
@@ -42,15 +42,15 @@ function addPerson(db, b) {
   const old = db.people.find(p => p.phone === phone)
   if (old) return { old, name }
   need(db.people.length < MAX_PEOPLE, 'ผู้ลงทะเบียนเต็มแล้ว')
-  const p = { id: rand(9), no: ++db.seq, name, phone, token: rand(18), level: minLevel(db), active: true }
+  const p = { id: rand(9), no: ++db.seq, name, phone, token: rand(18), level: 0, active: true }
   db.people.push(p)
   return { p }
 }
 
 function award(db, prize, people, drawId, stages) {
   const at = Date.now(), spin = spinMs(people.length)
+  promote(db, people)
   const wins = people.map((p, i) => {
-    p.level++
     return { id: rand(9), drawId, prizeId: prize.id, prizeName: prize.name, pid: p.id, no: p.no, name: p.name, phone: p.phone, status: 'won', at, revealAt: Math.round(at + spin * (i + 1)) }
   })
   db.wins.push(...wins)
@@ -123,12 +123,12 @@ const qtyOf = v => { const n = Number(v); need(Number.isInteger(n) && n >= 1 && 
 
 const adminApi = {
   'GET state': db => {
-    const m = minLevel(db), a = active(db)
+    const lv = levels(db), m = minLevel(db, lv), a = active(db), has = holders(db)
     return {
       title: db.title, open: db.open, busy: Date.now() < db.busyUntil,
-      round: m + 1, eligible: a.filter(p => p.level === m).length, activeCount: a.length,
+      round: m + 1, eligible: a.filter(p => lv.get(p.id) === m).length, activeCount: a.length, waiting: a.filter(p => !has.has(p.id)).length,
       prizes: db.prizes.map(p => ({ ...p, given: given(db, p.id) })),
-      people: db.people.map(p => ({ id: p.id, no: p.no, name: p.name, phone: p.phone, active: p.active, eligible: p.active && p.level === m })),
+      people: db.people.map(p => ({ id: p.id, no: p.no, name: p.name, phone: p.phone, active: p.active, eligible: p.active && lv.get(p.id) === m })),
       wins: db.wins.filter(w => w.revealAt <= Date.now()).map(({ id, prizeName, pid, no, name, phone, status }) => ({ id, prizeName, pid, no, name, phone, status })),
     }
   },
@@ -161,7 +161,7 @@ const adminApi = {
   'POST person': (db, b) => { const { old } = addPerson(db, b); need(!old, 'เบอร์นี้ลงทะเบียนแล้ว', 409) },
   'POST person/active': (db, b) => {
     idle(db); const p = personOf(db, b.id)
-    if (b.active && !p.active) p.level = Math.max(p.level, minLevel(db))
+    if (b.active && !p.active && holders(db).has(p.id)) p.level = Math.max(p.level, minLevel(db))
     p.active = !!b.active
   },
   'POST person/delete': (db, b) => { idle(db); const p = personOf(db, b.id); db.people = db.people.filter(x => x !== p); db.winV++ },
