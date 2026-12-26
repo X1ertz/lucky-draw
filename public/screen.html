@@ -74,7 +74,7 @@ dialog{border:0;border-radius:20px;padding:28px;width:min(440px,calc(100vw - 32p
 <div class="panel"><ol class="steps"><li class="on">1 เลือกของ</li><li>2 จับผู้โชคดี</li><li>3 ประกาศผล</li></ol><h1 id="pt" role="status"></h1><p id="ps"></p><button class="gold big" id="spin"></button><p class="err" id="pe" role="alert"></p><button class="dark" id="self">เลือกของเองโดยไม่หมุน</button><div id="chips" hidden></div></div></section>
 
 <section id="eggs" class="two" hidden><div></div>
-<div class="panel"><ol class="steps"><li>1 เลือกของ</li><li class="on">2 จับผู้โชคดี</li><li>3 ประกาศผล</li></ol><h1 id="et"></h1><p id="es"></p><div class="row"><span>จับครั้งนี้</span><div class="step"><button id="less" aria-label="ลดจำนวน">−</button><output id="num">1</output><button id="plus" aria-label="เพิ่มจำนวน">+</button></div><span>คน</span></div><button class="gold big" id="go">ล้วงไข่!</button><p class="pill" id="info"></p><p class="err" id="ee" role="alert"></p></div></section>
+<div class="panel"><ol class="steps"><li>1 เลือกของ</li><li class="on">2 จับผู้โชคดี</li><li>3 ประกาศผล</li></ol><h1 id="et"></h1><p id="es"></p><div class="row"><span>จับครั้งนี้</span><div class="step"><button id="less" aria-label="ลดจำนวน">−</button><output id="num">1</output><button id="plus" aria-label="เพิ่มจำนวน">+</button></div><span>คน</span></div><button class="gold big" id="go">คีบไข่!</button><p class="pill" id="info"></p><p class="err" id="ee" role="alert"></p></div></section>
 
 <section id="pulling" class="two" hidden><div></div><div class="panel"><ol class="steps"><li>1 เลือกของ</li><li class="on">2 จับผู้โชคดี</li><li>3 ประกาศผล</li></ol><h1 id="lt"></h1><p id="ls" role="status"></p><ul id="got"></ul></div></section>
 
@@ -191,7 +191,7 @@ async function turn(id) {
   })
 }
 
-// ---------- ขั้น 2: ล้วงไข่ ----------
+// ---------- ขั้น 2: คีบไข่ ----------
 let R0, want = 0
 async function eggs(id, keep) {
   const me = keep ? run : ++run
@@ -229,7 +229,7 @@ async function start(id) {
   const add = () => { const w = d.winners[i], li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = pad(w.no); s.textContent = w.name; li.append(b, s); $('got').prepend(li) }
   function next(now) {
     i++; land = at(i); if (Math.abs(Fair.count() - Math.min(100, pool - i)) > 1) Fair.eggs(pool - i)
-    $('ls').textContent = N > 1 ? `กำลังล้วงไข่ใบที่ ${i + 1} จาก ${N}` : 'กำลังล้วงหาผู้โชคดี…'
+    $('ls').textContent = N > 1 ? `กำลังคีบไข่ฟองที่ ${i + 1} จาก ${N}` : 'กำลังคีบหาผู้โชคดี…'
     Fair.pull(Math.min(now, land - 200), land, d.winners[i])
   }
   const now = performance.now()

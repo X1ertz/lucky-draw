@@ -1,10 +1,10 @@
-// ฉากงานวัด: ท้องฟ้า ไฟราว ชิงช้าสวรรค์ ตะกร้าไข่ และมือที่ล้วงหยิบไข่ (วาดด้วยโค้ดทั้งหมด)
+// ฉากงานวัด: ท้องฟ้า ไฟราว ชิงช้าสวรรค์ ตะกร้าไข่ และที่คีบไข่ (วาดด้วยโค้ดทั้งหมด)
 // พิกัดฉาก: ขอบตะกร้าอยู่ที่ y = 0 กลางตะกร้าอยู่ที่ x = 0
 const Fair = (() => {
   const TAU = Math.PI * 2, INK = '#2b0610', rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v))
   const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, out = t => 1 - (1 - t) ** 3, part = (p, a, b) => clamp((p - a) / (b - a), 0, 1)
   const back = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2
-  // 3 ชั้น: ฉากหลัง (วาดครั้งเดียว) ไฟราว (วาดห่างๆ) และกองไข่กับมือ (วาดเมื่อขยับ)
+  // 3 ชั้น: ฉากหลัง (วาดครั้งเดียว) ไฟราว (วาดห่างๆ) และกองไข่กับที่คีบ (วาดเมื่อขยับ)
   let cv, g, W, H, bg, lamp, lg, V, dirty = true, lampAt = 0, bulbs = [], stall = false, sound = () => {}
 
   // ---------- ไข่ ----------
@@ -64,62 +64,37 @@ const Fair = (() => {
     }
   }
 
-  // ---------- มือ (มองจากหลังมือ ปลายนิ้วชี้ลง) ----------
-  const SKIN = '#f8c4a0', SHADE = '#e79a74', LINE = '#a8573a', mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
-  // นิ้วเรียวตามเส้นโค้ง: โคนกว้าง w0 ปลายกว้าง w1 ปลายมน
-  function finger(q, w0, w1) {
-    const at = t => { const u = 1 - t; return [0, 1].map(i => u * u * u * q[0][i] + 3 * u * u * t * q[1][i] + 3 * u * t * t * q[2][i] + t * t * t * q[3][i]) }
-    const L = [], Rr = [], n = 18; let dir = 0
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, a = at(Math.max(0, t - .02)), b = at(Math.min(1, t + .02)), p = at(t); dir = Math.atan2(b[1] - a[1], b[0] - a[0])
-      const w = (w0 + (w1 - w0) * t + 1.6 * Math.exp(-(((t - .5) / .1) ** 2))) / 2 // ข้อนิ้วนูนเล็กน้อย
-      L.push([p[0] + Math.sin(dir) * w, p[1] - Math.cos(dir) * w]); Rr.push([p[0] - Math.sin(dir) * w, p[1] + Math.cos(dir) * w])
-    }
-    const P = new Path2D(), e = at(1); P.moveTo(...L[0]); for (const p of L.slice(1)) P.lineTo(...p)
-    P.ellipse(e[0], e[1], w1 * .56, w1 / 2, dir, -Math.PI / 2, Math.PI / 2); for (const p of Rr.reverse()) P.lineTo(...p); P.closePath()
-    return { P, e, dir, w: w1, mid: at(.5), mdir: Math.atan2(at(.55)[1] - at(.45)[1], at(.55)[0] - at(.45)[0]) }
-  }
-  function ink(P, w = 8) { g.strokeStyle = INK; g.lineWidth = w; g.stroke(P) }
-  function skin(f, nail = true) {
-    g.fillStyle = '#efae88'; g.fill(f.P); g.save(); g.clip(f.P)
-    g.save(); g.translate(-5.5, -1.5); g.fillStyle = SKIN; g.fill(f.P); g.restore()
-    g.fillStyle = '#ff9c86'; g.globalAlpha = .28; g.beginPath(); g.arc(f.e[0], f.e[1], f.w * .75, 0, TAU); g.fill(); g.globalAlpha = 1
-    g.restore(); g.strokeStyle = LINE; g.lineWidth = 2; g.stroke(f.P)
-    g.save(); g.translate(...f.mid); g.rotate(f.mdir); g.strokeStyle = SHADE; g.lineWidth = 2.6; for (const x of [-3, 4]) { g.beginPath(); g.moveTo(x, -6); g.quadraticCurveTo(x + 2.5, 0, x, 6); g.stroke() } g.restore()
-    if (!nail) return
-    g.save(); g.translate(...f.e); g.rotate(f.dir); g.fillStyle = '#ffe0d6'; g.strokeStyle = '#d9866c'; g.lineWidth = 2; g.beginPath(); g.moveTo(-9, -f.w * .27); g.bezierCurveTo(-13, -f.w * .1, -13, f.w * .1, -9, f.w * .27); g.lineTo(3, f.w * .29); g.bezierCurveTo(f.w * .5, f.w * .24, f.w * .5, -f.w * .24, 3, -f.w * .29); g.closePath(); g.fill(); g.stroke()
-    g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-5, -f.w * .13); g.lineTo(4, -f.w * .14); g.stroke(); g.restore()
-  }
-  const thumbOf = (k, w) => finger([[-34, -178], mix([-74, -158], [-78, -150], k), mix([-98, -120], [-96, -100], k), mix([-102 + w * 3, -66], [-68, -42], k)], 44, 29)
-  const FOLD = [ // ท่ากาง → ท่ากำรอบไข่ [จุดคุมโค้ง 4 จุด], กว้างโคน, กว้างปลาย
-    [[[44, -104], [52, -72], [60, -40], [63, -10]], [[42, -104], [66, -84], [68, -44], [48, -22]], 27, 20],
-    [[[17, -100], [21, -60], [26, -18], [26, 20]], [[16, -100], [28, -78], [31, -30], [21, 0]], 30, 22],
-    [[[-13, -98], [-14, -54], [-13, -8], [-14, 34]], [[-13, -98], [-16, -74], [-16, -24], [-10, 7]], 31, 23],
-    [[[-43, -102], [-50, -62], [-54, -20], [-53, 14]], [[-42, -102], [-59, -80], [-59, -32], [-41, -3]], 30, 22],
-  ]
-  const PALM = new Path2D('M-33 -222 C-35 -204 -46 -192 -56 -172 C-66 -150 -63 -124 -59 -104 C-56 -88 -42 -83 -29 -87 C-20 -80 -6 -79 2 -86 C10 -80 26 -81 32 -89 C42 -86 57 -90 59 -106 C62 -132 57 -160 47 -182 C39 -198 34 -208 33 -222 Z')
-  const ARM = new Path2D('M-33 -214 C-34 -262 -46 -330 -50 -480 L50 -480 C48 -330 35 -262 33 -214 Z')
-  function thumb(k, w) { const f = thumbOf(k, w); ink(f.P); skin(f) }
-  function hand(k, w) { // k: 0 กาง → 1 กำ, w: ขยับนิ้ว
+  // ---------- ที่คีบแบบตู้คีบตุ๊กตา (จุด 0,0 คือกลางไข่ที่คีบ) ----------
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
+  // ก้านโลหะโค้ง: ลงเส้นซ้อนกันให้เกิดเงาและแสงสะท้อน
+  function steel(p, w) {
     g.lineCap = g.lineJoin = 'round'
-    const F = FOLD.map(([a, b, w0, w1], i) => { const o = Math.sin(w * 2 + i * 1.3) * (1 - k); return finger(a.map((p, n) => { const m = mix(p, b[n], k); return [m[0] + o * n * 1.6, m[1] + o * n * 1.1] }), w0, w1) }), th = thumbOf(k, Math.sin(w))
-    const above = f => { g.save(); g.beginPath(); g.rect(-200, -400, 400, 400 - 92); g.clip(); f(); g.restore() } // โคนนิ้วโป้งต่อกับฝ่ามือ ส่วนปลายอยู่หลังไข่
-    ink(ARM); ink(PALM); F.forEach(f => ink(f.P))
-    above(() => skin(th, false)); F.forEach(f => skin(f)); g.fillStyle = SKIN; g.fill(PALM); g.fill(ARM)
-    // เงาและรายละเอียดหลังมือ
-    g.save(); g.clip(PALM); g.strokeStyle = SHADE; g.globalAlpha = .45; g.lineWidth = 13; g.beginPath(); g.moveTo(38, -222); g.bezierCurveTo(44, -200, 66, -160, 62, -98); g.stroke(); g.globalAlpha = 1; g.restore()
-    g.save(); g.clip(ARM); g.strokeStyle = SHADE; g.globalAlpha = .45; g.lineWidth = 20; g.beginPath(); g.moveTo(37, -210); g.bezierCurveTo(39, -262, 52, -330, 54, -480); g.stroke(); g.globalAlpha = 1; g.restore()
-    for (const x of [-43, -13, 17, 43]) { g.fillStyle = '#ff9c86'; g.globalAlpha = .22; g.beginPath(); g.ellipse(x, -106, 12, 9, 0, 0, TAU); g.fill(); g.globalAlpha = 1; g.strokeStyle = SHADE; g.lineWidth = 2.8; g.beginPath(); g.arc(x, -113, 8, .5, Math.PI - .5); g.stroke() }
-    g.strokeStyle = LINE; g.lineWidth = 3; for (const [x, y] of [[-28, -86], [2, -85], [31, -88]]) { g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + .6, y + 3); g.stroke() }
-    g.beginPath(); g.moveTo(-60, -124); g.quadraticCurveTo(-51, -138, -53, -152); g.stroke()
-    // สายสิญจน์
-    for (const [y, c] of [[-236, '#fff'], [-246, '#ffe9b0'], [-256, '#fff']]) { g.strokeStyle = INK; g.lineWidth = 10; g.beginPath(); g.moveTo(-36, y); g.quadraticCurveTo(0, y + 11, 36, y); g.stroke(); g.strokeStyle = c; g.lineWidth = 6; g.stroke() }
-    // แขนเสื้อ
-    g.beginPath(); g.moveTo(-88, -356); g.quadraticCurveTo(0, -334, 88, -356); g.lineTo(122, -1500); g.lineTo(-122, -1500); g.closePath(); g.fillStyle = '#148f86'; g.fill(); g.save(); g.clip()
-    for (let i = 0; i < 26; i++) { const y = -400 - i * 44, x = ((i * 71) % 190) - 95, c = ['#ffc72c', '#ff6f91', '#fff6da'][i % 3]; g.fillStyle = c; for (let j = 0; j < 5; j++) { const a = j / 5 * TAU + i; g.beginPath(); g.ellipse(x + Math.cos(a) * 13, y + Math.sin(a) * 13, 11, 8, a, 0, TAU); g.fill() } g.fillStyle = i % 3 ? '#ffc72c' : '#c8102e'; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill() }
-    g.fillStyle = '#2b061033'; g.fillRect(34, -1500, 100, 1200); g.restore()
-    g.strokeStyle = INK; g.lineWidth = 6; g.stroke()
-    g.strokeStyle = '#ffc72c'; g.lineWidth = 9; g.beginPath(); g.moveTo(-86, -374); g.quadraticCurveTo(0, -352, 86, -374); g.stroke()
+    const line = (c, k, dx) => { g.strokeStyle = c; g.lineWidth = k; g.beginPath(); g.moveTo(p[0][0] + dx, p[0][1]); g.bezierCurveTo(p[1][0] + dx, p[1][1], p[2][0] + dx, p[2][1], p[3][0] + dx, p[3][1]); g.stroke() }
+    line(INK, w + 9, 0); line('#8793a3', w, 0); line('#c9d3de', w * .66, -w * .1); line('#ffffff', w * .2, -w * .2)
+  }
+  function bolt(x, y, r) { g.fillStyle = INK; g.beginPath(); g.arc(x, y, r + 4, 0, TAU); g.fill(); g.fillStyle = '#ffc72c'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .35, 0, TAU); g.fill() }
+  function grip(x, y, a) { // ปลายยางสีแดง
+    g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = INK; g.beginPath(); g.roundRect(-15, -13, 30, 38, 14); g.fill(); g.fillStyle = '#e8213b'; g.beginPath(); g.roundRect(-10.5, -9, 21, 29.5, 10); g.fill(); g.fillStyle = '#ffffff80'; g.beginPath(); g.roundRect(-6.5, -4, 5, 16, 3); g.fill(); g.restore()
+  }
+  function clawBack(k) { const e = mix([0, 6], [0, -34], k); steel([[0, -128], [0, -96], [0, -60], e], 17); if (k < .8) grip(e[0], e[1], 0) }
+  function claw(k) { // k: 0 อ้า → 1 หุบ
+    for (const d of [-1, 1]) {
+      const el = mix([112, -92], [74, -72], k), tip = mix([106, 10], [36, 45], k), a = mix([.12], [.95], k)[0]
+      steel([[d * 34, -138], [d * 62, -136], [d * (el[0] - 6), el[1] - 34], [d * el[0], el[1]]], 23)
+      steel([[d * el[0], el[1]], [d * (el[0] + 13), el[1] + 40], [d * mix([118], [72], k)[0], mix([-26], [22], k)[0]], [d * tip[0], tip[1]]], 19)
+      grip(d * tip[0], tip[1], d * a); bolt(d * el[0], el[1], 10)
+    }
+    // สลิงและท่อเลื่อน
+    const tube = (x, w, y0, y1, c) => { g.fillStyle = INK; g.fillRect(x - w / 2 - 4, y0, w + 8, y1 - y0); const q = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), v)); g.fillStyle = q; g.fillRect(x - w / 2, y0, w, y1 - y0) }
+    tube(0, 22, -1700, -262, ['#7e8a9a', '#ffffff', '#b4bfcc', '#6d7888']); for (let y = -300; y > -1700; y -= 46) { g.fillStyle = '#2b061040'; g.fillRect(-11, y, 22, 5) }
+    tube(0, 44, -420, -262, ['#6d7888', '#f4f8fc', '#aab6c4', '#5c6675']); g.fillStyle = INK; g.fillRect(-30, -424, 60, 9)
+    // ตัวเครื่อง
+    const body = new Path2D(); body.moveTo(-58, -146); body.lineTo(-66, -214); body.bezierCurveTo(-66, -262, -36, -278, 0, -278); body.bezierCurveTo(36, -278, 66, -262, 66, -214); body.lineTo(58, -146); body.closePath()
+    g.strokeStyle = INK; g.lineWidth = 11; g.stroke(body); let q = g.createLinearGradient(-66, 0, 66, 0); q.addColorStop(0, '#9d0c25'); q.addColorStop(.28, '#ff4a5e'); q.addColorStop(.5, '#e8213b'); q.addColorStop(1, '#8f0a20'); g.fillStyle = q; g.fill(body)
+    g.save(); g.clip(body); g.fillStyle = '#ffffffb0'; g.beginPath(); g.ellipse(-30, -236, 11, 24, .45, 0, TAU); g.fill(); g.restore()
+    g.fillStyle = INK; g.beginPath(); g.roundRect(-72, -162, 144, 34, 14); g.fill(); q = g.createLinearGradient(-66, 0, 66, 0); q.addColorStop(0, '#c98a12'); q.addColorStop(.3, '#ffe89a'); q.addColorStop(.55, '#ffc72c'); q.addColorStop(1, '#b57808'); g.fillStyle = q; g.beginPath(); g.roundRect(-67, -157, 134, 24, 10); g.fill()
+    g.fillStyle = '#ffc72c'; g.strokeStyle = INK; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 27, a = i * Math.PI / 5; g.lineTo(Math.sin(a) * r, -204 - Math.cos(a) * r) } g.closePath(); g.stroke(); g.fill()
+    bolt(-34, -145, 7); bolt(34, -145, 7)
   }
 
   // ---------- ตะกร้าไม้ไผ่และแผง ----------
@@ -184,10 +159,10 @@ const Fair = (() => {
     makeFront(); makeStand()
   }
 
-  // ---------- การล้วงหนึ่งครั้ง ----------
-  let act = null, bits = [], last = 0
+  // ---------- การคีบหนึ่งครั้ง ----------
+  let act = null, bits = [], last = 0, lean = 0, lastX = 0
   const TOP = -455 // จุดที่ไข่ลอยเปิด
-  function pull(begin, land, win) { act = { begin, land, win, tx: rnd(-150, 150), dir: Math.random() < .5 ? -1 : 1, egg: null, done: false } }
+  function pull(begin, land, win) { act = { begin, land, win, tx: lastX = rnd(-150, 150), dir: Math.random() < .5 ? -1 : 1, egg: null, done: false } }
   function burst() { for (let i = 0; i < 90; i++) { const a = rnd(0, TAU), v = rnd(200, 900); bits.push({ x: 0, y: TOP, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 260, r: rnd(5, 12), a: rnd(0, 6), w: rnd(-9, 9), c: COLORS[i % 7][0], t: rnd(1.1, 2) }) } }
   function card(w, k) {
     g.save(); g.translate(0, TOP); g.scale(k, k); g.rotate(-.02)
@@ -209,21 +184,21 @@ const Fair = (() => {
     dirty = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H)
     if (!stall) return
     g.translate(V.x, V.y); g.scale(V.s, V.s)
-    // เวลาและท่าของมือ
+    // เวลาและท่าของที่คีบ
     let hx = 0, hy = -1000, k = 0, wob = t * 3, showHand = false, egg = null; tip = null
     const a = act
     if (a) {
       const p = clamp((now - a.begin) / (a.land - a.begin), 0, 1), dig = part(p, .15, .42), up = part(p, .47, .66), off = part(p, .68, .8)
       showHand = off < 1
-      hx = a.tx * (1 - ease(up)); const deep = 14
+      hx = a.tx * (1 - ease(up)); const deep = -52
       if (p < .15) hy = -1000 + (deep + 1000) * out(p / .15)
-      else if (up <= 0) { hx = a.tx + Math.sin(dig * Math.PI * 5) * 120 * a.dir * (1 - dig * .55); hy = deep + Math.sin(dig * 21) * 16; wob = dig * 34 }
-      else hy = deep + (TOP - 6 - deep) * ease(up)
+      else if (up <= 0) { hx = a.tx + Math.sin(dig * Math.PI * 4) * 130 * a.dir * (1 - dig * .55); hy = deep + Math.sin(dig * 21) * 16; wob = dig * 34 }
+      else hy = deep + (TOP + 78 - deep) * ease(up)
       if (off > 0) { hy -= ease(off) * 900; hx += ease(off) * 60 }
-      k = off > 0 ? 1 - off * 1.6 : ease(part(p, .4, .47)); k = clamp(k, 0, 1)
+      k = off > 0 ? 1 - off * 2.4 : ease(part(p, .4, .47)); k = clamp(k, 0, 1); if (dig > 0 && k <= 0) k = .14 + .14 * Math.sin(wob)
       if (p > .1 && p < .46) { tip = { x: hx, y: hy - 20 }; awake = Math.max(awake, 1.2); if (now - (a.snd || 0) > 85 && dig > 0 && dig < 1) { a.snd = now; sound('rub') } }
-      if (!a.egg && p >= .44) { let b = -1, bd = 1e9; eggs.forEach((e, i) => { const d = Math.hypot(e.x - hx, e.y - hy) + (e.z === 1 ? 0 : 60); if (d < bd) { bd = d; b = i } }); a.egg = b >= 0 ? eggs.splice(b, 1)[0] : { c: 0, a: 0 }; a.a0 = a.egg.a % TAU }
-      if (a.egg && p < 1) { const grow = back(part(p, .68, .82)), sh = part(p, .8, 1); egg = { x: off > 0 ? 0 : hx, y: off > 0 ? TOP : hy + 6, r: (off > 0 ? R : Math.min(R, 50)) + grow * (138 - R), a: a.a0 * (1 - up) + Math.sin(sh * sh * 46) * .17 * sh, sh } ; if (off <= 0) egg.r = clamp(R, 46, 54) }
+      if (!a.egg && p >= .44) { let b = -1, bd = 1e9; eggs.forEach((e, i) => { const d = Math.hypot(e.x - hx, e.y - hy) + (e.z === 1 ? 0 : 40); if (d < bd) { bd = d; b = i } }); a.egg = b >= 0 ? eggs.splice(b, 1)[0] : { c: 0, a: 0 }; a.a0 = a.egg.a % TAU }
+      if (a.egg && p < 1) { const grow = back(part(p, .68, .82)), sh = part(p, .8, 1); egg = { x: off > 0 ? 0 : hx, y: off > 0 ? TOP + 78 * (1 - ease(off)) : hy, r: (off > 0 ? R : Math.min(R, 50)) + grow * (138 - R), a: a.a0 * (1 - up) + Math.sin(sh * sh * 46) * .17 * sh, sh } ; if (off <= 0) egg.r = clamp(R, 46, 54) }
       if (p >= 1 && !a.done) { a.done = true; burst(); awake = Math.max(awake, 1); sound('pop') }
     }
     if (awake > 0) { awake -= dt; if (awake <= 0 && eggs.some(e => Math.abs(e.y - e.py) > .6)) awake = .3; for (let i = 0; i < 2; i++) step(clamp(dt / 2, .004, .013)) }
@@ -232,11 +207,13 @@ const Fair = (() => {
     g.drawImage(stand, -565, 170); basketBack()
     const row = z => { for (const e of eggs) if (e.z === z) drawEgg(e, e.x, e.y, R, e.a) }
     row(0); row(1)
-    const grab = () => { g.save(); g.translate(hx, hy); g.rotate(clamp(-hx / 2600, -.08, .08)); thumb(k, Math.sin(wob)); g.restore(); if (egg && part((now - a.begin) / (a.land - a.begin), .68, .8) <= 0) drawEgg(a.egg, egg.x, egg.y, egg.r, egg.a); g.save(); g.translate(hx, hy); g.rotate(clamp(-hx / 2600, -.08, .08)); hand(k, wob); g.restore() }
+    lean += (clamp((hx - lastX) / Math.max(dt, .004) / 5200, -.13, .13) - lean) * Math.min(1, dt * 9); lastX = hx // แกว่งตามแรงเหวี่ยง
+    const hang = f => { g.save(); g.translate(hx, hy - 1100); g.rotate(lean); g.translate(0, 1100); f(); g.restore() }
+    const grab = () => { hang(() => clawBack(k)); if (egg && part((now - a.begin) / (a.land - a.begin), .68, .8) <= 0) hang(() => drawEgg(a.egg, 0, 0, egg.r, egg.a)); hang(() => claw(k)) }
     const above = showHand && a && (now - a.begin) / (a.land - a.begin) > .56
     if (showHand && !above) grab()
     row(2); g.drawImage(front, -470, -90)
-    if (above) { if (egg && part((now - a.begin) / (a.land - a.begin), .68, .8) > 0) { g.save(); g.translate(hx, hy); hand(k, wob); g.restore() } else grab() }
+    if (above) { if (egg && part((now - a.begin) / (a.land - a.begin), .68, .8) > 0) { hang(() => { clawBack(k); claw(k) }) } else grab() }
     if (egg && part((now - a.begin) / (a.land - a.begin), .68, .8) > 0) {
       drawEgg(a.egg, egg.x + Math.sin(egg.sh * 60) * 5 * egg.sh, egg.y, egg.r, egg.a)
       if (egg.sh > .55) { g.strokeStyle = '#fff'; g.lineWidth = 5; g.save(); g.translate(egg.x, egg.y); g.rotate(egg.a); g.beginPath(); for (let i = -6; i <= 6; i++) g.lineTo(i / 6 * egg.r * .97 * (egg.sh - .3) / .7, (i % 2 ? -9 : 9) + 4); g.stroke(); g.restore() }
