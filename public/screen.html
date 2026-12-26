@@ -47,16 +47,18 @@ body{background:var(--red);color:#fff;height:100dvh;overflow:hidden}
 .t .p{font-size:min(calc(var(--h)*.11),calc(100cqw/var(--c)*.075));line-height:1.4}
 @keyframes hit{from{transform:scale(.8);opacity:0}}
 dialog{border:0;border-radius:20px;padding:28px;width:min(440px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:#2b0610b0}dialog h2{font-size:24px;margin-bottom:10px}dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#bk{position:fixed;left:14px;top:14px;z-index:3;background:var(--deep);font-size:16px;font-weight:400;min-height:44px;opacity:.7}#bk:hover,#bk:focus-visible{opacity:1}
 .ctl{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;opacity:.25;transition:opacity .2s}.ctl:hover,.ctl:focus-within{opacity:1}
 .ctl button{background:var(--deep);font-size:15px;font-weight:400;min-height:44px}
 @media(max-width:700px),(orientation:portrait){#idle{grid-template-columns:1fr;text-align:center;align-content:center}#qr{width:min(70vw,50vh);margin:auto}
-#spin{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:4vh;padding:4vh 6vw}#wheel{width:min(80vw,52vh);margin:auto}#side{height:100%}}
+#spin{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:3vh;padding:68px 6vw 72px}#wheel{width:min(78vw,44vh);margin:auto}#side{height:100%}}
 </style></head><body>
 <section id="idle"><div><h1 id="title"></h1><p>ลงทะเบียนแล้ว <b id="count">0</b> คน</p></div><div><div id="qr"></div><p class="scan">สแกนเพื่อลงทะเบียน</p></div></section>
 <section id="spin" hidden><div id="wheel"><canvas id="cv" width="1400" height="1400"></canvas><div id="hub"><b id="now"></b><span id="left"></span></div><div id="ptr"></div></div><div id="side"><h1 id="sp"></h1><p id="ss" role="status"></p><ul id="got"></ul>
 <div id="pick"><div class="row"><span>จำนวนที่หมุน</span><div class="step"><button id="less" aria-label="ลดจำนวน">−</button><output id="num">1</output><button id="plus" aria-label="เพิ่มจำนวน">+</button></div></div><button class="gold" id="go">หมุนวงล้อ</button><p id="msg" role="alert"></p><div id="chips" aria-label="เลือกของรางวัล"></div></div></div></section>
 <section id="draw" hidden><div><h1 id="prize"></h1><p class="st">ขอแสดงความยินดี เชิญรับรางวัลที่เวที</p></div><div id="grid"></div><div id="more"></div></section>
 <dialog id="rd"><h2>รีเซ็ตผลการจับทั้งหมด?</h2><p>ของรางวัลกลับมาครบ ทุกคนกลับมามีสิทธิ์ รายชื่อยังอยู่ ย้อนกลับไม่ได้</p><p class="err" id="re" role="alert"></p><div><button class="plain" id="rn">ยกเลิก</button><button id="ry">รีเซ็ต</button></div></dialog>
+<button id="bk">← กลับ</button>
 <div class="ctl"><button id="reset">รีเซ็ต</button><button id="open">ไปหน้าวงล้อ</button><button id="back">หน้า QR</button><button id="full">เต็มจอ + เสียง</button></div>
 <script>
 const $ = id => document.getElementById(id), pad = n => String(n).padStart(3, '0'), TAU = Math.PI * 2
@@ -65,7 +67,7 @@ async function get(u) { const r = await fetch('/api/admin/' + u); if (r.status =
 async function qr() { try { $('qr').innerHTML = (await get('qr')).svg } catch { setTimeout(qr, 3000) } }
 function tone(f, d = .05, v = .15, at = 0) { if (ac?.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d) }
 let mode = 'idle' // idle | ready | spin | draw
-function show(m) { mode = m; $('idle').hidden = m !== 'idle'; $('spin').hidden = m !== 'spin' && m !== 'ready'; $('draw').hidden = m !== 'draw'; $('pick').hidden = m !== 'ready'; $('got').hidden = m === 'ready'; $('open').hidden = m !== 'idle' && m !== 'draw'; $('back').hidden = m === 'idle'; $('reset').hidden = m !== 'ready' && m !== 'draw' }
+function show(m) { mode = m; $('idle').hidden = m !== 'idle'; $('spin').hidden = m !== 'spin' && m !== 'ready'; $('draw').hidden = m !== 'draw'; $('pick').hidden = m !== 'ready'; $('got').hidden = m === 'ready'; $('open').hidden = m !== 'idle' && m !== 'draw'; $('back').hidden = m === 'idle'; $('bk').hidden = m === 'spin'; $('reset').hidden = m !== 'ready' && m !== 'draw' }
 
 // ---------- วงล้อ: 1 ช่อง = 1 คนที่มีสิทธิ์ ----------
 const COL = [['#ffc72c', '#2b0610'], ['#ffffff', '#2b0610'], ['#8f0a20', '#ffffff'], ['#f4845f', '#2b0610']]
@@ -203,6 +205,8 @@ async function more(id, me) { // ปุ่มไปต่อหลังปร�
   const k = d.prizes.findIndex(p => p.id === id), nx = [...d.prizes.slice(k + 1), ...d.prizes.slice(0, Math.max(k, 0))].find(p => p.left)
   if (nx) add('รางวัลถัดไป: ' + nx.name, nx.id, $('more').children.length ? '' : 'gold')
 }
+// ผลรางวัล → วงล้อของรางวัลนั้น, วงล้อและหน้า QR → หน้าผู้จัดงาน
+$('bk').onclick = () => { if (mode === 'draw') ready(location.hash.slice(1)); else location.href = '/admin#prizes' }
 $('open').onclick = () => ready(location.hash.slice(1))
 $('back').onclick = () => { run++; history.replaceState(null, '', '#qr'); show('idle') }
 $('reset').onclick = () => { $('re').textContent = ''; $('rd').showModal() }

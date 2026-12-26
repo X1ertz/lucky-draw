@@ -7,6 +7,7 @@
 #login h1{font-size:26px;margin-bottom:18px}#login button{width:100%}
 header{background:var(--red);color:#fff}
 .in{max-width:920px;margin:auto;padding:20px 16px}
+.bk{min-height:44px;padding:6px 16px;margin-bottom:12px;font-weight:400}header .bk{background:var(--deep)}
 header .row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 header h1{font-size:26px;flex:1 1 260px}
 .stats{margin-top:8px;font-size:17px}.stats b{font-weight:600;color:var(--gold);font-size:22px;padding:0 2px}
@@ -31,9 +32,9 @@ dialog h2{font-size:22px;margin-bottom:14px}dialog .acts{margin-top:16px}dialog 
 .danger{color:var(--red)!important}
 @media(max-width:620px){.item{grid-template-columns:1fr}.acts{justify-content:flex-start}.go{flex:1}nav button{font-size:15px}}
 </style></head><body>
-<div id="login" hidden><form><h1>ผู้จัดงาน</h1><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="err" id="lerr" role="alert"></p><button>เข้าสู่ระบบ</button></form></div>
+<div id="login" hidden><form><a class="btn plain bk" href="/">← กลับ</a><h1>ผู้จัดงาน</h1><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="err" id="lerr" role="alert"></p><button>เข้าสู่ระบบ</button></form></div>
 <div id="app" hidden>
-<header><div class="in"><div class="row"><h1 id="title"></h1><a class="btn gold" href="/screen#qr" target="wheel">เปิดจอใหญ่</a></div><p class="stats" id="stats"></p></div></header>
+<header><div class="in"><button class="bk" id="bk">← กลับ</button><div class="row"><h1 id="title"></h1><a class="btn gold" href="/screen#qr" target="wheel">เปิดจอใหญ่</a></div><p class="stats" id="stats"></p></div></header>
 <nav><div class="in" role="tablist"><button data-tab="prizes">ของรางวัล</button><button data-tab="wins">ผู้โชคดี</button><button data-tab="people">ผู้ร่วมงาน</button><button data-tab="set">ตั้งค่า</button></div></nav>
 <main class="in">
   <section id="prizes"><button class="big plain" data-act="addPrize">+ เพิ่มของรางวัล</button><div id="lprizes"></div><button class="big plain danger" data-act="resetWins" id="rs" style="margin-top:24px">รีเซ็ตผลการจับ (รายชื่อยังอยู่)</button></section>
@@ -60,6 +61,9 @@ async function api(url, data) {
   if (!r.ok) throw Error(d.error || 'ลองอีกครั้ง')
   return d
 }
+const TABS = ['prizes', 'wins', 'people', 'set']
+addEventListener('popstate', () => { const h = location.hash.slice(1); tab = TABS.includes(h) ? h : 'prizes'; if (S) render() })
+$('bk').onclick = () => { tab = 'prizes'; history.pushState(null, '', '#prizes'); render(); scrollTo(0, 0) }
 let tt; function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500) }
 async function load() {
   try { S = await api('admin/state') } catch (e) { if (S) toast(e.message); return }
@@ -77,6 +81,7 @@ function render() {
     ${left ? `<a class="btn go" href="/screen#${p.id}" target="wheel">${S.busy ? 'กำลังหมุน…' : 'เปิดวงล้อ'}</a>` : ''}
     <button class="plain" data-act="editPrize">แก้ไข</button><button class="plain" data-act="delPrize">ลบ</button></div></div>`
   }).join('') || '<p class="empty">ยังไม่มีของรางวัล กดปุ่มด้านบนเพื่อเพิ่มชิ้นแรก</p>'
+  $('bk').hidden = tab === 'prizes'
   $('rs').hidden = !S.wins.length; $('rs').disabled = S.busy
   let last
   $('lwins').innerHTML = [...S.wins].reverse().map(w => {
@@ -122,7 +127,7 @@ const acts = {
   resetAll: () => ask({ title: 'เริ่มงานใหม่?', msg: `จะลบรายชื่อ ${S.people.length} คนและผลทั้งหมด ย้อนกลับไม่ได้ รายการของรางวัลยังอยู่`, ok: 'ลบทั้งหมด', run: () => api('admin/reset', { people: true }) }),
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; history.replaceState(null, '', '#' + tab); return render() }
+  const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; history.pushState(null, '', '#' + tab); return render() }
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return
   try { const sent = acts[b.dataset.act](b.closest('[data-id]')?.dataset.id); if (sent) { b.disabled = true; await sent; await load() } } catch (x) { toast(x.message); load() }
 })
