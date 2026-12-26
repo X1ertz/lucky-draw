@@ -47,7 +47,7 @@ h1{color:#fff;text-align:center;font-size:28px;margin-bottom:24px;text-wrap:bala
 <script>
 const $ = id => document.getElementById(id)
 const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} }, del(k) { try { localStorage.removeItem(k) } catch {} } }
-let token = new URLSearchParams(location.search).get('t') || store.get('token'), info = {}, pulseV, ac, seen = new Set(JSON.parse(store.get('seen') || '[]')), queue = []
+let token = new URLSearchParams(location.search).get('t') || store.get('token'), info = {}, pulseV, myNo, pulseT, ac, seen = new Set(JSON.parse(store.get('seen') || '[]')), queue = []
 const pad = n => String(n).padStart(3, '0')
 async function api(url, data) {
   const r = await fetch(url, { method: data ? 'POST' : 'GET', headers: { ...(data && { 'content-type': 'application/json' }), ...(token && { 'x-token': token }) }, body: data && JSON.stringify(data) }).catch(() => { throw Error('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง') })
@@ -79,7 +79,7 @@ async function refresh() {
   }
   $('reg').hidden = $('closed').hidden = true
   if ($('tk').hidden) { $('tk').hidden = false; $('mf').href = '/manifest.webmanifest?t=' + token; bell() }
-  $('title').textContent = m.title
+  $('title').textContent = m.title; myNo = m.no
   $('no').textContent = $('wn').textContent = pad(m.no); $('who').textContent = m.name
   $('mine').hidden = !m.wins.length
   $('list').replaceChildren(...m.wins.map(w => { const li = document.createElement('li'), s = document.createElement('small'); li.append(w.prize, s); s.textContent = w.claimed ? 'รับแล้ว' : 'รอรับ'; return li }))
@@ -127,14 +127,20 @@ $('bell').onclick = async () => {
 }
 document.addEventListener('visibilitychange', () => document.hidden || refresh())
 // ถามเบาๆ ทุก 5 วินาที เมื่อมีการสุ่ม จะเปิดบัตรพร้อมจอใหญ่ประกาศผล
+// ระหว่างวงล้อหมุน ถามทุก 2 วินาที ถ้าหยุดที่หมายเลขเรา เตือนทันที
+let hit = false
 async function pulse() {
-  if (!token || document.hidden || $('tk').hidden) return
+  let next = 5000
   try {
+    if (!token || document.hidden || $('tk').hidden) return
     const p = await api('/api/pulse')
-    if (p.v === pulseV) return
-    pulseV = p.v; setTimeout(refresh, p.wait + 100 + Math.random() * 900)
-  } catch {}
+    if (p.wait) next = 2000
+    const mine = p.r.includes(myNo)
+    if (mine && !hit) refresh()
+    hit = mine
+    if (p.v !== pulseV) { pulseV = p.v; setTimeout(refresh, p.wait + 100 + Math.random() * 900) }
+  } catch {} finally { clearTimeout(pulseT); pulseT = setTimeout(pulse, next) }
 }
-setInterval(pulse, 5000)
+pulseT = setTimeout(pulse, 3000)
 start()
 </script></body></html>

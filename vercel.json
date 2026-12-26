@@ -5,7 +5,7 @@
   "outputDirectory": "public",
   "regions": ["sin1"],
   "cleanUrls": true,
-  "functions": { "api/index.js": { "maxDuration": 30 } },
+  "functions": { "api/index.js": { "maxDuration": 90 } },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api?__p=:path*" },
     { "source": "/manifest.webmanifest", "destination": "/api?__p=manifest" }

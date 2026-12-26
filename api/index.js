@@ -8,7 +8,8 @@ import { active, minLevel, given, pick } from '../lib/rules.js'
 
 const env = process.env
 const PASSWORD = env.ADMIN_PASSWORD || ''
-const SPIN_MS = 7000 // เวลาหมุนบนจอก่อนประกาศผล
+// เวลาหมุนวงล้อต่อรางวัล (มิลลิวินาที) รวมทั้งการสุ่มไม่เกินราว 40 วินาที
+const spinMs = n => n === 1 ? 7000 : n <= 5 ? 5000 : n <= 10 ? 3500 : Math.min(3500, 40000 / n)
 const MAX_PEOPLE = 3000
 
 // ---------- ตัวช่วย ----------
@@ -46,40 +47,47 @@ function addPerson(db, b) {
   return { p }
 }
 
-function award(db, prize, people, drawId) {
-  const at = Date.now(), revealAt = at + SPIN_MS
-  // ตัวเลขที่ใช้หมุนบนจอ (ไม่มีผลต่อการสุ่ม)
-  const reel = active(db).map(p => p.no).sort(() => Math.random() - .5).slice(0, 60)
-  const wins = people.map(p => {
+function award(db, prize, people, drawId, stages) {
+  const at = Date.now(), spin = spinMs(people.length)
+  const wins = people.map((p, i) => {
     p.level++
-    return { id: rand(9), drawId, prizeId: prize.id, prizeName: prize.name, pid: p.id, no: p.no, name: p.name, phone: p.phone, status: 'won', at, revealAt }
+    return { id: rand(9), drawId, prizeId: prize.id, prizeName: prize.name, pid: p.id, no: p.no, name: p.name, phone: p.phone, status: 'won', at, revealAt: Math.round(at + spin * (i + 1)) }
   })
   db.wins.push(...wins)
-  db.busyUntil = revealAt
+  db.busyUntil = wins.at(-1).revealAt
   db.winV++
-  db.draw = { id: rand(6), prize: prize.name, reel, winners: wins.map(w => ({ no: w.no, name: w.name, phone: mask(w.phone) })) }
+  db.draw = { id: rand(6), prize: prize.name, at, spin, stages, wins: wins.map(w => w.id), winners: wins.map(w => ({ no: w.no, name: w.name, phone: mask(w.phone) })) }
   return wins
 }
 
-// แจ้งเตือนแม้ปิดจอ ส่งเมื่อถึงเวลาประกาศผล
+// แจ้งเตือนแม้ปิดจอ ส่งทีละคนเมื่อวงล้อหยุดที่ชื่อเขา
 async function pushAll(wins) {
-  await new Promise(r => setTimeout(r, Math.max(0, wins[0].revealAt - Date.now())))
-  const db = await load()
+  let db = await load()
   webpush.setVapidDetails(env.CONTACT || 'mailto:admin@example.com', db.vapid.publicKey, db.vapid.privateKey)
   const subs = await redis('MGET', ...wins.map(w => 'ld:sub:' + w.pid))
-  await Promise.all(wins.flatMap((w, i) => {
+  await Promise.all(wins.map(async (w, i) => {
+    if (!subs[i]) return
+    await new Promise(r => setTimeout(r, Math.max(0, w.revealAt - Date.now())))
+    db = await load()
     const p = db.people.find(x => x.id === w.pid), live = db.wins.some(x => x.id === w.id && x.status !== 'void')
-    if (!p || !live) return []
-    return JSON.parse(subs[i] || '[]').map(s => webpush.sendNotification(s, JSON.stringify({ title: 'ยินดีด้วย! คุณได้รับรางวัล', body: `${w.prizeName} — หมายเลข ${pad(w.no)} มารับที่เวทีได้เลย`, url: '/?t=' + p.token }), { TTL: 3600, urgency: 'high', timeout: 8000 })
-      .catch(e => console.error('push:', e.statusCode || e.message)))
+    if (!p || !live) return
+    await Promise.all(JSON.parse(subs[i]).map(s => webpush.sendNotification(s, JSON.stringify({ title: 'ยินดีด้วย! คุณได้รับรางวัล', body: `${w.prizeName} — หมายเลข ${pad(w.no)} มารับที่เวทีได้เลย`, url: '/?t=' + p.token }), { TTL: 3600, urgency: 'high', timeout: 8000 })
+      .catch(e => console.error('push:', e.statusCode || e.message))))
   }))
 }
+
+const revealed = db => db.wins.filter(w => db.draw?.wins?.includes(w.id) && w.revealAt <= Date.now())
 
 // ---------- แขก ----------
 const guestApi = {
   'GET info': async () => { const db = await load(); return { title: db.title, open: db.open, vapid: db.vapid.publicKey } },
   // เบามากและ CDN ช่วยแคช มือถือทุกเครื่องถามที่นี่ แล้วค่อยอ่านบัตรเมื่อมีการเปลี่ยนแปลง
-  'GET pulse': async () => { const db = await load(); return json({ v: db.winV, wait: Math.max(0, db.busyUntil - Date.now()) }, 200, { 'cache-control': 'public, max-age=0, s-maxage=2' }) },
+  // r = หมายเลขที่วงล้อหยุดแล้วในการสุ่มที่กำลังหมุนอยู่
+  'GET pulse': async () => {
+    const db = await load(), wait = Math.max(0, db.busyUntil - Date.now())
+    const fresh = Date.now() - db.busyUntil < 8000 // คงไว้อีก 8 วินาที ให้คนสุดท้ายได้รับการเตือนทันกัน
+    return json({ v: db.winV, wait, r: fresh ? revealed(db).map(w => w.no) : [] }, 200, { 'cache-control': `public, max-age=0, s-maxage=${fresh ? 1 : 2}` })
+  },
   'POST register': async b => update(db => {
     const phone = phoneOf(b.phone), known = phone && db.people.some(p => p.phone === phone)
     need(db.open || known, 'ปิดรับลงทะเบียนแล้ว', 403)
@@ -145,7 +153,8 @@ const adminApi = {
     need(n <= p.qty - given(db, p.id), 'ของรางวัลเหลือไม่พอ')
     need(active(db).length, 'ยังไม่มีผู้ลงทะเบียน')
     need(n <= active(db).length, `มีผู้ร่วมงาน ${active(db).length} คน สุ่มพร้อมกันได้ไม่เกินนี้`)
-    return award(db, p, pick(db, n), rand(9))
+    const stages = []
+    return award(db, p, pick(db, n, undefined, stages), rand(9), stages)
   },
   'POST person': (db, b) => { const { old } = addPerson(db, b); need(!old, 'เบอร์นี้ลงทะเบียนแล้ว', 409) },
   'POST person/active': (db, b) => {
@@ -160,12 +169,12 @@ const adminApi = {
     const w = winOf(db, b.id); need(w.status === 'won', 'รายการนี้สุ่มใหม่ไม่ได้')
     const prize = prizeOf(db, w.prizeId)
     const inDraw = new Set(db.wins.filter(x => x.drawId === w.drawId).map(x => x.pid))
-    const next = pick(db, 1, inDraw)
+    const stages = [], next = pick(db, 1, inDraw, stages)
     need(next.length, 'ไม่มีผู้ร่วมงานคนอื่นให้สุ่มแทน')
     w.status = 'void'
     const p = db.people.find(x => x.id === w.pid)
     if (p) { p.level = Math.max(0, p.level - 1); p.active = false }
-    return award(db, prize, next, w.drawId)
+    return award(db, prize, next, w.drawId, stages)
   },
   'POST reset': (db, b) => {
     idle(db)
@@ -218,7 +227,11 @@ async function route(req) {
   need(p.startsWith('admin/'), 'ไม่พบ', 404)
   need(isAdmin(db, req), 'กรุณาเข้าสู่ระบบ', 401)
   const k = req.method + ' ' + p.slice(6)
-  if (k === 'GET live') { const wait = Math.max(0, db.busyUntil - Date.now()); return json({ v: db.ver + (wait ? 'p' : 'r'), title: db.title, count: db.people.length, wait, draw: db.draw }) }
+  if (k === 'GET live') { const wait = Math.max(0, db.busyUntil - Date.now()); return json({ v: db.ver + (wait ? revealed(db).length : 'r'), title: db.title, count: db.people.length, wait, draw: db.draw?.id || '' }) }
+  if (k === 'GET wheel') {
+    const d = need(db.draw?.stages && db.draw, 'ยังไม่มีการสุ่ม', 404), names = new Map(db.people.map(x => [x.no, x.name]))
+    return json({ id: d.id, prize: d.prize, spin: d.spin, elapsed: Date.now() - d.at, winners: d.winners, stages: d.stages.map(s => ({ from: s.from, list: s.nos.map(no => [no, names.get(no) || '']) })) })
+  }
   if (k === 'GET csv') return new Response(csv(db), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="winners.csv"', 'cache-control': 'no-store' } })
   if (k === 'GET qr') {
     const base = (env.PUBLIC_URL || (env.VERCEL_ENV === 'production' && env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL : `${env.VERCEL ? 'https' : 'http'}://${req.headers.get('host')}`)).replace(/\/$/, '')
