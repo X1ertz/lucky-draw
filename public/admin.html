@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ผู้จัดงานจับสลาก</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.png">
+<style>
+#login{min-height:100dvh;background:var(--red);display:grid;place-items:center;padding:16px}
+#login form{background:#fff;border-radius:20px;padding:28px 24px;width:100%;max-width:380px}
+#login h1{font-size:26px;margin-bottom:18px}#login button{width:100%}
+header{background:var(--red);color:#fff}
+.in{max-width:920px;margin:auto;padding:20px 16px}
+header .row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:26px;flex:1 1 260px}
+.stats{margin-top:8px;font-size:17px}.stats b{font-weight:600;color:var(--gold);font-size:22px;padding:0 2px}
+nav{display:flex;border-bottom:2px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+nav .in{display:flex;padding-block:0;width:100%}
+nav button{flex:1;background:none;color:var(--soft);border-radius:0;padding:14px 4px;font-weight:400;border-bottom:4px solid transparent;margin-bottom:-2px}
+nav button[aria-selected=true]{color:var(--red);font-weight:600;border-color:var(--red)}
+.item{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.item h3{font-size:20px}.item p{color:var(--soft)}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.done h3{color:var(--soft)}
+.step{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.step button{background:none;color:var(--ink);padding:0;width:44px;min-height:44px;font-size:22px;border-radius:0}
+.step output{min-width:34px;text-align:center;font-weight:600;font-size:20px}
+.big{width:100%;margin-bottom:8px;min-height:54px}
+.empty{text-align:center;color:var(--soft);padding:40px 0}
+.tag{font-size:14px;padding:2px 10px;border-radius:99px;background:#f7eef0;font-weight:400;white-space:nowrap}.tag.g{background:var(--gold)}
+.num{color:var(--red);font-weight:600;font-variant-numeric:tabular-nums}
+.sub{font-size:18px;margin:26px 0 0;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+#q{width:100%;margin-bottom:8px}
+dialog{border:0;border-radius:20px;padding:24px;width:min(420px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:#2b0610b0}
+dialog h2{font-size:22px;margin-bottom:14px}dialog .acts{margin-top:16px}dialog .acts button{flex:1}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;max-width:calc(100vw - 32px);width:max-content;z-index:9}
+.set{display:grid;gap:10px;padding-top:8px}.set .btn,.set button{justify-content:flex-start;width:100%}
+.danger{color:var(--red)!important}
+@media(max-width:620px){.item{grid-template-columns:1fr}.acts{justify-content:flex-start}.go{flex:1}nav button{font-size:15px}}
+</style></head><body>
+<div id="login" hidden><form><h1>ผู้จัดงาน</h1><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="err" id="lerr" role="alert"></p><button>เข้าสู่ระบบ</button></form></div>
+<div id="app" hidden>
+<header><div class="in"><div class="row"><h1 id="title"></h1><a class="btn gold" href="/screen" target="_blank">เปิดจอใหญ่</a></div><p class="stats" id="stats"></p></div></header>
+<nav><div class="in" role="tablist"><button data-tab="prizes">ของรางวัล</button><button data-tab="wins">ผู้โชคดี</button><button data-tab="people">ผู้ร่วมงาน</button><button data-tab="set">ตั้งค่า</button></div></nav>
+<main class="in">
+  <section id="prizes"><button class="big plain" data-act="addPrize">+ เพิ่มของรางวัล</button><div id="lprizes"></div></section>
+  <section id="wins"><div id="lwins"></div></section>
+  <section id="people"><button class="big plain" data-act="addPerson">+ เพิ่มคนที่ไม่มีมือถือ</button><input id="q" type="search" placeholder="ค้นหาชื่อ เบอร์ หรือหมายเลข" aria-label="ค้นหาผู้ร่วมงาน"><div id="lpeople"></div></section>
+  <section id="set"><div class="set">
+    <button class="plain" data-act="rename">แก้ไขชื่องาน</button>
+    <button class="plain" data-act="toggle" id="tg"></button>
+    <a class="btn plain" href="/api/admin/csv">ดาวน์โหลดรายชื่อผู้โชคดี (เปิดใน Excel ได้)</a>
+    <button class="plain danger" data-act="resetWins">ล้างผลการจับ แต่เก็บรายชื่อไว้ (ใช้หลังซ้อม)</button>
+    <button class="plain danger" data-act="resetAll">เริ่มงานใหม่ ลบรายชื่อและผลทั้งหมด</button>
+  </div></section>
+</main></div>
+<dialog id="dlg"><form><h2 id="dt"></h2><p id="dm"></p><div id="df"></div><p class="err" id="de" role="alert"></p><div class="acts"><button type="button" class="plain" id="dc">ยกเลิก</button><button id="dok"></button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), pad = n => String(n).padStart(3, '0')
+let S, V, tab = location.hash.slice(1), counts = {}, shown = {} // counts = ที่ผู้ใช้เลือกเอง, shown = ที่แสดงบนปุ่ม
+if (!['prizes', 'wins', 'people', 'set'].includes(tab)) tab = 'prizes'
+async function api(url, data) {
+  const r = await fetch('/api/' + url, data && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }).catch(() => { throw Error('เชื่อมต่อไม่ได้ ลองอีกครั้ง') })
+  const d = await r.json().catch(() => ({}))
+  if (r.status === 401 && url !== 'login') { $('login').hidden = false; $('app').hidden = true }
+  if (!r.ok) throw Error(d.error || 'ลองอีกครั้ง')
+  return d
+}
+let tt; function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500) }
+async function load() {
+  try { S = await api('admin/state') } catch (e) { if (S) toast(e.message); return }
+  $('login').hidden = true; $('app').hidden = false
+  render()
+}
+function render() {
+  $('title').textContent = S.title
+  $('stats').innerHTML = `ลงทะเบียน <b>${S.people.length}</b> คน · รอบที่ <b>${S.round}</b> มีสิทธิ์ลุ้น <b>${S.eligible}</b> คน`
+  $('tg').textContent = S.open ? 'ปิดรับลงทะเบียน' : 'เปิดรับลงทะเบียน'
+  document.querySelectorAll('nav button').forEach(b => { b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', b.dataset.tab === tab); $(b.dataset.tab).hidden = b.dataset.tab !== tab })
+  $('lprizes').innerHTML = S.prizes.map(p => {
+    const left = p.qty - p.given, max = Math.min(left, Math.max(1, S.activeCount)), n = shown[p.id] = Math.min(counts[p.id] || max, max)
+    return `<div class="item ${left ? '' : 'done'}"><div><h3>${esc(p.name)}</h3><p>${left ? `เหลือ ${left} จาก ${p.qty} รางวัล` : `แจกครบ ${p.qty} รางวัลแล้ว`}</p></div><div class="acts" data-id="${p.id}">
+    ${left ? `<div class="step"><button data-act="less" aria-label="ลดจำนวน" ${n <= 1 ? 'disabled' : ''}>−</button><output>${n}</output><button data-act="more" aria-label="เพิ่มจำนวน" ${n >= max ? 'disabled' : ''}>+</button></div><button class="go" data-act="draw" ${S.busy || !S.activeCount ? 'disabled' : ''}>${S.busy ? 'กำลังสุ่ม…' : `สุ่ม ${n} คน`}</button>` : ''}
+    <button class="plain" data-act="editPrize">แก้ไข</button><button class="plain" data-act="delPrize">ลบ</button></div></div>`
+  }).join('') || '<p class="empty">ยังไม่มีของรางวัล กดปุ่มด้านบนเพื่อเพิ่มชิ้นแรก</p>'
+  let last
+  $('lwins').innerHTML = [...S.wins].reverse().map(w => {
+    const h = w.prizeName !== last ? `<h2 class="sub">${esc(last = w.prizeName)}</h2>` : ''
+    return h + `<div class="item ${w.status === 'won' ? '' : 'done'}"><div><h3><span class="num">${pad(w.no)}</span> ${esc(w.name)}</h3><p><a href="tel:${esc(w.phone)}">${esc(w.phone)}</a></p></div><div class="acts" data-id="${w.id}">${
+      w.status === 'void' ? '<span class="tag">ไม่มารับ สุ่มใหม่แล้ว</span>' :
+      w.status === 'claimed' ? '<span class="tag g">รับแล้ว</span><button class="plain" data-act="unclaim">แก้กลับ</button>' :
+      `<button data-act="claim">รับแล้ว</button><button class="plain" data-act="reroll" ${S.busy ? 'disabled' : ''}>ไม่มารับ สุ่มใหม่</button>`}</div></div>`
+  }).join('') || '<p class="empty">ยังไม่มีผู้โชคดี ไปที่แท็บของรางวัลแล้วกดสุ่ม</p>'
+  people()
+}
+function people() {
+  const q = $('q').value.trim().toLowerCase()
+  const l = S.people.filter(p => !q || (pad(p.no) + ' ' + p.name.toLowerCase() + ' ' + p.phone).includes(q)).reverse()
+  $('lpeople').innerHTML = l.slice(0, 200).map(p => `<div class="item"><div><h3><span class="num">${pad(p.no)}</span> ${esc(p.name)}</h3><p>${esc(p.phone)}</p></div><div class="acts" data-id="${p.id}"><span class="tag ${p.eligible ? 'g' : ''}">${!p.active ? 'พักสิทธิ์' : p.eligible ? 'มีสิทธิ์ลุ้น' : 'ได้แล้ว รอรอบใหม่'}</span><button class="plain" data-act="active">${p.active ? 'พักสิทธิ์' : 'คืนสิทธิ์'}</button><button class="plain" data-act="delPerson">ลบ</button></div></div>`).join('') + (l.length > 200 ? `<p class="empty">แสดง 200 จาก ${l.length} คน พิมพ์ค้นหาเพื่อดูคนอื่น</p>` : '') || '<p class="empty">ไม่พบรายชื่อ</p>'
+}
+$('q').oninput = people
+let submit
+function ask({ title, msg = '', fields = [], ok = 'บันทึก', run }) {
+  $('dt').textContent = title; $('dm').textContent = msg; $('dok').textContent = ok; $('de').textContent = ''
+  $('df').innerHTML = fields.map(f => `<label>${f.label}<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" ${f.type === 'number' ? 'min="1" max="9999" inputmode="numeric"' : 'maxlength="80"'} required></label>`).join('')
+  submit = run; $('dlg').showModal()
+}
+$('dc').onclick = () => $('dlg').close()
+$('dlg').querySelector('form').onsubmit = async e => {
+  e.preventDefault(); $('dok').disabled = true
+  try { await submit(Object.fromEntries(new FormData(e.target))); $('dlg').close(); await load() } catch (x) { $('de').textContent = x.message }
+  $('dok').disabled = false
+}
+const prizeFields = (p = {}) => [{ label: 'ชื่อของรางวัล', name: 'name', value: p.name }, { label: 'จำนวน', name: 'qty', type: 'number', value: p.qty ?? 1 }]
+const acts = {
+  addPrize: () => ask({ title: 'เพิ่มของรางวัล', fields: prizeFields(), run: d => api('admin/prize', d) }),
+  editPrize: id => ask({ title: 'แก้ไขของรางวัล', fields: prizeFields(S.prizes.find(p => p.id === id)), run: d => api('admin/prize', { ...d, id }) }),
+  delPrize: id => { const p = S.prizes.find(p => p.id === id); ask({ title: `ลบ ${p.name}?`, msg: p.given ? 'รายชื่อผู้โชคดีที่ได้ไปแล้วยังอยู่' : '', ok: 'ลบ', run: () => api('admin/prize/delete', { id }) }) },
+  less: id => { counts[id] = shown[id] - 1; render() }, more: id => { counts[id] = shown[id] + 1; render() },
+  draw: async id => { const n = shown[id]; S.busy = true; render(); await api('admin/draw', { id, n }); delete counts[id]; toast('กำลังสุ่ม ดูผลที่จอใหญ่และแท็บผู้โชคดี') },
+  claim: id => api('admin/win/claim', { id, claimed: true }), unclaim: id => api('admin/win/claim', { id, claimed: false }),
+  reroll: id => { const w = S.wins.find(w => w.id === id); ask({ title: `สุ่มคนใหม่แทน ${w.name}?`, msg: `${w.name} จะเสียรางวัลนี้และถูกพักสิทธิ์ คืนสิทธิ์ให้ได้ที่แท็บผู้ร่วมงาน`, ok: 'สุ่มใหม่', run: () => api('admin/win/reroll', { id }) }) },
+  addPerson: () => ask({ title: 'เพิ่มผู้ร่วมงาน', fields: [{ label: 'ชื่อ', name: 'name' }, { label: 'เบอร์โทรศัพท์', name: 'phone', type: 'tel' }], run: d => api('admin/person', d) }),
+  active: id => api('admin/person/active', { id, active: !S.people.find(p => p.id === id).active }),
+  delPerson: id => ask({ title: `ลบ ${S.people.find(p => p.id === id).name}?`, msg: 'บัตรในมือถือของคนนี้จะใช้ไม่ได้อีก', ok: 'ลบ', run: () => api('admin/person/delete', { id }) }),
+  rename: () => ask({ title: 'ชื่องาน', fields: [{ label: 'ชื่องาน', name: 'title', value: S.title }], run: d => api('admin/settings', d) }),
+  toggle: () => api('admin/settings', { open: !S.open }),
+  resetWins: () => ask({ title: 'ล้างผลการจับทั้งหมด?', msg: 'ของรางวัลกลับมาครบ ทุกคนกลับมามีสิทธิ์ และย้อนกลับไม่ได้', ok: 'ล้างผล', run: () => api('admin/reset', {}) }),
+  resetAll: () => ask({ title: 'เริ่มงานใหม่?', msg: `จะลบรายชื่อ ${S.people.length} คนและผลทั้งหมด ย้อนกลับไม่ได้ รายการของรางวัลยังอยู่`, ok: 'ลบทั้งหมด', run: () => api('admin/reset', { people: true }) }),
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; history.replaceState(null, '', '#' + tab); return render() }
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return
+  try { const sent = acts[b.dataset.act](b.closest('[data-id]')?.dataset.id); if (sent) { b.disabled = true; await sent; await load() } } catch (x) { toast(x.message); load() }
+})
+$('login').querySelector('form').onsubmit = async e => { e.preventDefault(); $('lerr').textContent = ''; try { await api('login', { password: $('pw').value }); $('pw').value = ''; load() } catch (x) { $('lerr').textContent = x.message } }
+setInterval(async () => {
+  if (document.hidden || !S || $('app').hidden) return
+  try { const d = await api('admin/live'); if (d.v !== V) { V = d.v; await load() } } catch {}
+}, 1500)
+document.addEventListener('visibilitychange', () => document.hidden || load())
+load()
+</script></body></html>

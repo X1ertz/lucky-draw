@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ลงทะเบียนจับสลาก</title><meta name="theme-color" content="#c8102e">
+<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" id="mf" href="/manifest.webmanifest">
+<style>
+body{background:var(--red);min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
+main{width:100%;max-width:420px}
+h1{color:#fff;text-align:center;font-size:28px;margin-bottom:24px;text-wrap:balance}
+.card{background:#fff;border-radius:20px;padding:28px 24px}
+.card button{width:100%;font-size:20px;min-height:58px}
+.note{font-size:14px;color:var(--soft);margin-top:14px;text-align:center}
+.ticket{padding:0;text-align:center;-webkit-mask:radial-gradient(circle 14px at 0 calc(100% - 92px),#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% calc(100% - 92px),#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 14px at 0 calc(100% - 92px),#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% calc(100% - 92px),#0000 98%,#000) right/51% 100% no-repeat}
+.ticket .top{padding:28px 20px 20px}
+.no{font-size:112px;line-height:1.1;font-weight:600;color:var(--red);font-variant-numeric:tabular-nums}
+.stub{height:92px;border-top:3px dashed var(--line);display:grid;place-items:center;font-size:20px;padding:0 24px}
+.stub span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.below{color:#fff;text-align:center;margin-top:20px}
+.below button{width:100%;min-height:58px;font-size:18px;margin-bottom:10px}
+#mine{background:var(--gold);color:var(--ink);border-radius:16px;padding:16px 20px;margin-top:20px}
+#mine h2{font-size:18px}#mine ul{margin:6px 0 0;padding:0;list-style:none}#mine li{display:flex;justify-content:space-between;gap:12px}
+#mine small{flex:none;font-size:15px}
+#win{position:fixed;inset:0;border:0;width:100%;height:100%;max-width:none;max-height:none;padding:24px;background:var(--gold);color:var(--ink);text-align:center}
+#win[open]{display:grid;align-content:center;justify-items:center;gap:12px;animation:pop .5s}
+#win h2{font-size:34px}#win .prize{font-size:30px;font-weight:600;color:var(--red);text-wrap:balance;line-height:1.35}
+#win .no{color:var(--ink);font-size:min(38vw,170px)}
+#win button{margin-top:16px;width:100%;max-width:360px;min-height:58px;font-size:20px}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+</style></head><body>
+<main>
+  <h1 id="title">จับสลากของรางวัล</h1>
+  <form id="reg" class="card" hidden>
+    <label>ชื่อ<input id="name" autocomplete="name" maxlength="60" required></label>
+    <label>เบอร์โทรศัพท์<input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required></label>
+    <p class="err" id="err" role="alert"></p>
+    <button>ลงทะเบียน</button>
+    <p class="note">ใช้ชื่อและเบอร์โทรเพื่อจับสลากและติดต่อรับรางวัลในงานนี้เท่านั้น</p>
+  </form>
+  <div id="closed" class="card" hidden><h2>ปิดรับลงทะเบียนแล้ว</h2><p>ติดต่อเจ้าหน้าที่หน้างานได้เลย</p></div>
+  <section id="tk" hidden>
+    <div class="card ticket"><div class="top"><p>หมายเลขของคุณ</p><p class="no" id="no"></p></div><div class="stub"><span id="who"></span></div></div>
+    <div id="mine" hidden><h2>รางวัลของคุณ</h2><ul id="list"></ul></div>
+    <div class="below"><button class="gold" id="bell" hidden>เปิดการแจ้งเตือน</button><p id="tip"></p></div>
+  </section>
+</main>
+<dialog id="win" aria-labelledby="wt"><h2 id="wt">ยินดีด้วย!</h2><p>คุณได้รับรางวัล</p><p class="prize" id="wp"></p><p class="no" id="wn"></p><p>แสดงหน้านี้ที่เวทีเพื่อรับรางวัล</p><button id="ok">รับทราบ</button></dialog>
+<script>
+const $ = id => document.getElementById(id)
+const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} }, del(k) { try { localStorage.removeItem(k) } catch {} } }
+let token = new URLSearchParams(location.search).get('t') || store.get('token'), info = {}, pulseV, ac, seen = new Set(JSON.parse(store.get('seen') || '[]')), queue = []
+const pad = n => String(n).padStart(3, '0')
+async function api(url, data) {
+  const r = await fetch(url, { method: data ? 'POST' : 'GET', headers: { ...(data && { 'content-type': 'application/json' }), ...(token && { 'x-token': token }) }, body: data && JSON.stringify(data) }).catch(() => { throw Error('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง') })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) throw Object.assign(Error(d.error || 'ลองอีกครั้ง'), { status: r.status })
+  return d
+}
+// เสียงต้องเปิดจากการแตะของผู้ใช้
+addEventListener('pointerdown', () => { try { ac ??= new AudioContext(); ac.resume() } catch {} })
+function ring() {
+  navigator.vibrate?.([400, 150, 400, 150, 800])
+  if (ac?.state !== 'running') return
+  ;[523, 659, 784, 1047, 784, 1047].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .16; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.4, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .4) })
+}
+async function start() {
+  try { info = await api('/api/info') } catch { return setTimeout(start, 3000) }
+  $('title').textContent = document.title = info.title
+  if (token) { store.set('token', token); return refresh() }
+  form()
+}
+function form() { $('tk').hidden = true; $('reg').hidden = !info.open; $('closed').hidden = info.open }
+async function refresh() {
+  if (!token) return
+  let m
+  try { m = await api('/api/me') } catch (e) {
+    if (e.status === 404) { token = null; store.del('token'); store.del('seen'); seen.clear(); if ($('win').open) $('win').close(); form() }
+    else if ($('tk').hidden) setTimeout(refresh, 3000)
+    return
+  }
+  $('reg').hidden = $('closed').hidden = true
+  if ($('tk').hidden) { $('tk').hidden = false; $('mf').href = '/manifest.webmanifest?t=' + token; bell() }
+  $('title').textContent = m.title
+  $('no').textContent = $('wn').textContent = pad(m.no); $('who').textContent = m.name
+  $('mine').hidden = !m.wins.length
+  $('list').replaceChildren(...m.wins.map(w => { const li = document.createElement('li'), s = document.createElement('small'); li.append(w.prize, s); s.textContent = w.claimed ? 'รับแล้ว' : 'รอรับ'; return li }))
+  // ถ้ารางวัลถูกยกเลิก ปิดหน้าจอยินดีด้วย
+  const ids = new Set(m.wins.map(w => w.id))
+  queue = queue.filter(w => ids.has(w.id))
+  if ($('win').open && !ids.has($('win').dataset.id)) $('win').close()
+  for (const w of m.wins) if (!seen.has(w.id) && !w.claimed && !queue.some(q => q.id === w.id) && $('win').dataset.id !== w.id) queue.push(w)
+  next()
+}
+function next() {
+  if ($('win').open || !queue.length) return
+  const w = queue.shift()
+  $('win').dataset.id = w.id; $('wp').textContent = w.prize; $('win').showModal(); ring()
+}
+$('ok').onclick = () => { seen.add($('win').dataset.id); store.set('seen', JSON.stringify([...seen])); $('win').close(); next() }
+$('win').addEventListener('cancel', e => e.preventDefault())
+$('reg').onsubmit = async e => {
+  e.preventDefault(); const b = e.submitter || $('reg').querySelector('button'); b.disabled = true; $('err').textContent = ''
+  try { token = (await api('/api/register', { name: $('name').value, phone: $('phone').value })).token; store.set('token', token); await refresh() }
+  catch (x) { $('err').textContent = x.message }
+  b.disabled = false
+}
+// ---- แจ้งเตือนแม้ปิดหน้าจอ ----
+const OPEN = 'เปิดหน้านี้ค้างไว้ ถ้าได้รางวัลจะมีข้อความขึ้นทันที'
+async function bell() {
+  const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone
+  $('bell').hidden = true; $('tip').textContent = OPEN
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
+    if (ios && isSecureContext) $('tip').textContent = OPEN + ' ถ้าอยากให้เตือนตอนปิดจอ กดแชร์ › เพิ่มไปยังหน้าจอโฮม แล้วเปิดจากไอคอนนั้น'
+    return
+  }
+  await navigator.serviceWorker.register('/sw.js')
+  if (Notification.permission === 'granted') return subscribe().catch(() => {})
+  if (Notification.permission === 'default') { $('bell').hidden = false; $('tip').textContent = 'กดเปิดไว้ จะได้รู้ทันทีแม้ปิดหน้าจอ' }
+}
+async function subscribe() {
+  const reg = await navigator.serviceWorker.ready
+  const key = Uint8Array.from(atob(info.vapid.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
+  const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  await api('/api/subscribe', { sub }); $('bell').hidden = true; $('tip').textContent = 'เปิดการแจ้งเตือนแล้ว รอลุ้นได้เลย'
+}
+$('bell').onclick = async () => {
+  try { if (await Notification.requestPermission() !== 'granted') throw 0; await subscribe() } catch { $('bell').hidden = true; $('tip').textContent = OPEN }
+}
+document.addEventListener('visibilitychange', () => document.hidden || refresh())
+// ถามเบาๆ ทุก 5 วินาที เมื่อมีการสุ่ม จะเปิดบัตรพร้อมจอใหญ่ประกาศผล
+async function pulse() {
+  if (!token || document.hidden || $('tk').hidden) return
+  try {
+    const p = await api('/api/pulse')
+    if (p.v === pulseV) return
+    pulseV = p.v; setTimeout(refresh, p.wait + 100 + Math.random() * 900)
+  } catch {}
+}
+setInterval(pulse, 5000)
+start()
+</script></body></html>
