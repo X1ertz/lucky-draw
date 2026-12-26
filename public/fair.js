@@ -4,7 +4,8 @@ const Fair = (() => {
   const TAU = Math.PI * 2, INK = '#2b0610', rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v))
   const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, out = t => 1 - (1 - t) ** 3, part = (p, a, b) => clamp((p - a) / (b - a), 0, 1)
   const back = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2
-  let cv, g, W, H, bg, V, bulbs = [], stall = false, sound = () => {}
+  // 3 ชั้น: ฉากหลัง (วาดครั้งเดียว) ไฟราว (วาดห่างๆ) และกองไข่กับมือ (วาดเมื่อขยับ)
+  let cv, g, W, H, bg, lamp, lg, V, dirty = true, lampAt = 0, bulbs = [], stall = false, sound = () => {}
 
   // ---------- ไข่ ----------
   const COLORS = [['#ffc72c', '#fff6da'], ['#ff6f91', '#ffe9ee'], ['#19b5a5', '#e2fbf7'], ['#3d9dff', '#e6f2ff'], ['#ff8a3d', '#fff0e2'], ['#9ccc3c', '#f4fbe2'], ['#a678e8', '#f3ebff']]
@@ -119,6 +120,8 @@ const Fair = (() => {
     x.fillStyle = INK; x.beginPath(); x.roundRect(-158, 104, 316, 104, 20); x.fill(); x.fillStyle = '#c8102e'; x.beginPath(); x.roundRect(-151, 111, 302, 90, 15); x.fill(); x.strokeStyle = '#ffc72c'; x.lineWidth = 4; x.beginPath(); x.roundRect(-142, 120, 284, 72, 10); x.stroke()
     x.fillStyle = '#ffc72c'; x.font = '600 46px Mitr,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('ไข่เสี่ยงโชค', 0, 160)
   }
+  let stand
+  function makeStand() { stand = mk(1130, 620); const x = stand.getContext('2d'); x.translate(565, -170); table(x) }
   function table(c) {
     c.fillStyle = INK; c.beginPath(); c.roundRect(-536, 196, 1072, 900, 18); c.fill()
     c.save(); c.beginPath(); c.roundRect(-529, 203, 1058, 900, 14); c.clip()
@@ -138,11 +141,11 @@ const Fair = (() => {
   function tent(c, x, y, w) { c.fillStyle = '#7d0d25'; c.beginPath(); c.moveTo(x, y - w * .62); c.quadraticCurveTo(x + w * .1, y - w * .3, x + w * .5, y - w * .26); c.lineTo(x + w * .44, y); c.lineTo(x - w * .44, y); c.lineTo(x - w * .5, y - w * .26); c.quadraticCurveTo(x - w * .1, y - w * .3, x, y - w * .62); c.fill() }
   let glow
   function resize() {
-    const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return
-    cv.width = W = Math.round(w * d); cv.height = H = Math.round(h * d)
+    const d = Math.min(devicePixelRatio || 1, 1.5, 2000 / Math.max(cv.clientWidth, cv.clientHeight, 1)), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return
+    cv.width = W = Math.round(w * d); cv.height = H = Math.round(h * d); dirty = true; lampAt = 0
     const tall = W < H || w < 700
     V = tall ? { s: Math.min(W / 1130, H * .52 / 960), x: W / 2, y: H * .5 - 230 * Math.min(W / 1130, H * .52 / 960), cut: H * .5 } : { s: Math.min(H / 940, W * .6 / 1130), x: W * .305, y: H * .74, cut: H }
-    bg = mk(W, H); const c = bg.getContext('2d'), u = Math.min(W, H) / 900
+    bg.width = W; bg.height = H; const c = bg.getContext('2d'), u = Math.min(W, H) / 900
     const q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#4d0618'); q.addColorStop(.5, '#a90d29'); q.addColorStop(.86, '#d8232f'); q.addColorStop(1, '#ec5a2f'); c.fillStyle = q; c.fillRect(0, 0, W, H)
     c.fillStyle = '#ffd98a'; for (let i = 0; i < 70; i++) { c.globalAlpha = rnd(.15, .6); c.beginPath(); c.arc(Math.random() * W, Math.random() * H * .5, rnd(.7, 2) * u, 0, TAU); c.fill() } c.globalAlpha = 1
     const G = H * .93; c.globalAlpha = .75; wheelSil(c, W * .84, G - 390 * u, 285 * u); chedi(c, W * .06, G + 10 * u, 520 * u); chedi(c, W * .13, G + 10 * u, 300 * u); c.globalAlpha = 1
@@ -156,7 +159,8 @@ const Fair = (() => {
     for (let i = 0; i < k; i++) rope(W * i / k, -6, W * (i + 1) / k, -6, 46 * u, 9, true)
     for (let i = 0; i < k - 1; i++) rope(W * i / (k - 1), 16 * u, W * (i + 1) / (k - 1), 16 * u, 78 * u, 9, false)
     glow = mk(80, 80); const o = glow.getContext('2d'), e = o.createRadialGradient(40, 40, 2, 40, 40, 40); e.addColorStop(0, '#fff3c4'); e.addColorStop(.16, '#ffd25e'); e.addColorStop(.3, '#ffb03055'); e.addColorStop(1, '#ffb03000'); o.fillStyle = e; o.fillRect(0, 0, 80, 80); glow.u = u
-    makeFront()
+    lamp.width = W; lamp.height = Math.ceil(170 * u); lamp.style.height = lamp.height / d + 'px'
+    makeFront(); makeStand()
   }
 
   // ---------- การล้วงหนึ่งครั้ง ----------
@@ -174,10 +178,14 @@ const Fair = (() => {
 
   function frame(now) {
     requestAnimationFrame(frame)
-    if (!bg || document.hidden) { last = now; return }
+    if (!V || document.hidden) { last = now; return }
     const dt = Math.min(.04, (now - last) / 1000); last = now; const t = now / 1000
-    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0)
-    g.globalCompositeOperation = 'lighter'; for (const [x, y, p] of bulbs) { const k = (56 + 14 * Math.sin(t * 2.6 + p)) * glow.u; g.globalAlpha = .72 + .28 * Math.sin(t * 2.6 + p); g.drawImage(glow, x - k / 2, y - k / 2, k, k) } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
+    if (now - lampAt > 66) {
+      lampAt = now; lg.clearRect(0, 0, W, lamp.height)
+      for (const [x, y, p] of bulbs) { const k = (56 + 14 * Math.sin(t * 2.6 + p)) * glow.u; lg.globalAlpha = .72 + .28 * Math.sin(t * 2.6 + p); lg.drawImage(glow, x - k / 2, y - k / 2, k, k) }
+    }
+    if (!act && awake <= 0 && !bits.length && !dirty) return // ไม่มีอะไรขยับ ไม่ต้องวาดใหม่
+    dirty = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H)
     if (!stall) return
     g.translate(V.x, V.y); g.scale(V.s, V.s)
     // เวลาและท่าของมือ
@@ -200,7 +208,7 @@ const Fair = (() => {
     if (awake > 0) { awake -= dt; if (awake <= 0 && eggs.some(e => Math.abs(e.y - e.py) > .6)) awake = .3; for (let i = 0; i < 2; i++) step(clamp(dt / 2, .004, .013)) }
     if (V.cut < H) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(0, 0, W, V.cut); g.restore(); g.clip() }
     if (a?.done || (egg && egg.sh > 0)) rays(t, a.done ? 1 : egg.sh * .7)
-    table(g); basketBack()
+    g.drawImage(stand, -565, 170); basketBack()
     const row = z => { for (const e of eggs) if (e.z === z) drawEgg(e, e.x, e.y, R, e.a) }
     row(0); row(1)
     const grab = () => { g.save(); g.translate(hx, hy); g.rotate(clamp(-hx / 2600, -.08, .08)); thumb(k, Math.sin(wob)); g.restore(); if (egg && part((now - a.begin) / (a.land - a.begin), .68, .8) <= 0) drawEgg(a.egg, egg.x, egg.y, egg.r, egg.a); g.save(); g.translate(hx, hy); g.rotate(clamp(-hx / 2600, -.08, .08)); hand(k, wob); g.restore() }
@@ -220,8 +228,10 @@ const Fair = (() => {
     bits = bits.filter(b => (b.t -= dt) > 0); for (const b of bits) { b.vy += 900 * dt; b.vx *= .985; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.globalAlpha = Math.min(1, b.t * 2); g.fillStyle = b.c; g.fillRect(-b.r, -b.r * .5, b.r * 2, b.r); g.restore() }
   }
   return {
-    init(canvas, snd) { cv = canvas; g = cv.getContext('2d'); if (snd) sound = snd; SPR = COLORS.flatMap((c, i) => [sprite(c, 0), sprite(c, i % 2 + 1)]); resize(); new ResizeObserver(resize).observe(cv); document.fonts.ready.then(resize); requestAnimationFrame(frame) },
-    stall(on) { stall = on; if (!on) { act = null; bits = [] } },
-    eggs: setEggs, count: () => eggs.length, pull, clear() { act = null },
+    init(canvas, snd) {
+      cv = canvas; g = cv.getContext('2d'); bg = mk(1, 1); lamp = mk(1, 1); lg = lamp.getContext('2d')
+      bg.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'; lamp.style.cssText = 'position:fixed;left:0;top:0;width:100%'; cv.before(bg, lamp); if (snd) sound = snd; SPR = COLORS.flatMap((c, i) => [sprite(c, 0), sprite(c, i % 2 + 1)]); resize(); new ResizeObserver(resize).observe(cv); document.fonts.ready.then(resize); requestAnimationFrame(frame) },
+    stall(on) { if (on !== stall) dirty = true; stall = on; if (!on) { act = null; bits = [] } },
+    eggs(n) { setEggs(n); dirty = true }, count: () => eggs.length, pull, clear() { act = null },
   }
 })()
