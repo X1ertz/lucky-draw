@@ -18,9 +18,6 @@ nav button[aria-selected=true]{color:var(--red);font-weight:600;border-color:var
 .item h3{font-size:20px}.item p{color:var(--soft)}
 .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .done h3{color:var(--soft)}
-.step{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;overflow:hidden}
-.step button{background:none;color:var(--ink);padding:0;width:44px;min-height:44px;font-size:22px;border-radius:0}
-.step output{min-width:34px;text-align:center;font-weight:600;font-size:20px}
 .big{width:100%;margin-bottom:8px;min-height:54px}
 .empty{text-align:center;color:var(--soft);padding:40px 0}
 .tag{font-size:14px;padding:2px 10px;border-radius:99px;background:#f7eef0;font-weight:400;white-space:nowrap}.tag.g{background:var(--gold)}
@@ -36,7 +33,7 @@ dialog h2{font-size:22px;margin-bottom:14px}dialog .acts{margin-top:16px}dialog 
 </style></head><body>
 <div id="login" hidden><form><h1>ผู้จัดงาน</h1><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="err" id="lerr" role="alert"></p><button>เข้าสู่ระบบ</button></form></div>
 <div id="app" hidden>
-<header><div class="in"><div class="row"><h1 id="title"></h1><a class="btn gold" href="/screen" target="_blank">เปิดจอใหญ่</a></div><p class="stats" id="stats"></p></div></header>
+<header><div class="in"><div class="row"><h1 id="title"></h1><a class="btn gold" href="/screen#qr" target="wheel">เปิดจอใหญ่</a></div><p class="stats" id="stats"></p></div></header>
 <nav><div class="in" role="tablist"><button data-tab="prizes">ของรางวัล</button><button data-tab="wins">ผู้โชคดี</button><button data-tab="people">ผู้ร่วมงาน</button><button data-tab="set">ตั้งค่า</button></div></nav>
 <main class="in">
   <section id="prizes"><button class="big plain" data-act="addPrize">+ เพิ่มของรางวัล</button><div id="lprizes"></div></section>
@@ -54,7 +51,7 @@ dialog h2{font-size:22px;margin-bottom:14px}dialog .acts{margin-top:16px}dialog 
 <div id="toast" role="status" hidden></div>
 <script>
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), pad = n => String(n).padStart(3, '0')
-let S, V, tab = location.hash.slice(1), counts = {}, shown = {} // counts = ที่ผู้ใช้เลือกเอง, shown = ที่แสดงบนปุ่ม
+let S, V, tab = location.hash.slice(1)
 if (!['prizes', 'wins', 'people', 'set'].includes(tab)) tab = 'prizes'
 async function api(url, data) {
   const r = await fetch('/api/' + url, data && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }).catch(() => { throw Error('เชื่อมต่อไม่ได้ ลองอีกครั้ง') })
@@ -75,9 +72,9 @@ function render() {
   $('tg').textContent = S.open ? 'ปิดรับลงทะเบียน' : 'เปิดรับลงทะเบียน'
   document.querySelectorAll('nav button').forEach(b => { b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', b.dataset.tab === tab); $(b.dataset.tab).hidden = b.dataset.tab !== tab })
   $('lprizes').innerHTML = S.prizes.map(p => {
-    const left = p.qty - p.given, max = Math.min(left, Math.max(1, S.activeCount)), n = shown[p.id] = Math.min(counts[p.id] || max, max)
+    const left = p.qty - p.given
     return `<div class="item ${left ? '' : 'done'}"><div><h3>${esc(p.name)}</h3><p>${left ? `เหลือ ${left} จาก ${p.qty} รางวัล` : `แจกครบ ${p.qty} รางวัลแล้ว`}</p></div><div class="acts" data-id="${p.id}">
-    ${left ? `<div class="step"><button data-act="less" aria-label="ลดจำนวน" ${n <= 1 ? 'disabled' : ''}>−</button><output>${n}</output><button data-act="more" aria-label="เพิ่มจำนวน" ${n >= max ? 'disabled' : ''}>+</button></div><button class="go" data-act="draw" ${S.busy || !S.activeCount ? 'disabled' : ''}>${S.busy ? 'กำลังสุ่ม…' : `สุ่ม ${n} คน`}</button>` : ''}
+    ${left ? `<a class="btn go" href="/screen#${p.id}" target="wheel">${S.busy ? 'กำลังหมุน…' : 'เปิดวงล้อ'}</a>` : ''}
     <button class="plain" data-act="editPrize">แก้ไข</button><button class="plain" data-act="delPrize">ลบ</button></div></div>`
   }).join('') || '<p class="empty">ยังไม่มีของรางวัล กดปุ่มด้านบนเพื่อเพิ่มชิ้นแรก</p>'
   let last
@@ -87,7 +84,7 @@ function render() {
       w.status === 'void' ? '<span class="tag">ไม่มารับ สุ่มใหม่แล้ว</span>' :
       w.status === 'claimed' ? '<span class="tag g">รับแล้ว</span><button class="plain" data-act="unclaim">แก้กลับ</button>' :
       `<button data-act="claim">รับแล้ว</button><button class="plain" data-act="reroll" ${S.busy ? 'disabled' : ''}>ไม่มารับ สุ่มใหม่</button>`}</div></div>`
-  }).join('') || '<p class="empty">ยังไม่มีผู้โชคดี ไปที่แท็บของรางวัลแล้วกดสุ่ม</p>'
+  }).join('') || '<p class="empty">ยังไม่มีผู้โชคดี ไปที่แท็บของรางวัลแล้วเปิดวงล้อ</p>'
   people()
 }
 function people() {
@@ -113,8 +110,6 @@ const acts = {
   addPrize: () => ask({ title: 'เพิ่มของรางวัล', fields: prizeFields(), run: d => api('admin/prize', d) }),
   editPrize: id => ask({ title: 'แก้ไขของรางวัล', fields: prizeFields(S.prizes.find(p => p.id === id)), run: d => api('admin/prize', { ...d, id }) }),
   delPrize: id => { const p = S.prizes.find(p => p.id === id); ask({ title: `ลบ ${p.name}?`, msg: p.given ? 'รายชื่อผู้โชคดีที่ได้ไปแล้วยังอยู่' : '', ok: 'ลบ', run: () => api('admin/prize/delete', { id }) }) },
-  less: id => { counts[id] = shown[id] - 1; render() }, more: id => { counts[id] = shown[id] + 1; render() },
-  draw: async id => { const n = shown[id]; S.busy = true; render(); await api('admin/draw', { id, n }); delete counts[id]; toast('กำลังสุ่ม ดูผลที่จอใหญ่และแท็บผู้โชคดี') },
   claim: id => api('admin/win/claim', { id, claimed: true }), unclaim: id => api('admin/win/claim', { id, claimed: false }),
   reroll: id => { const w = S.wins.find(w => w.id === id); ask({ title: `สุ่มคนใหม่แทน ${w.name}?`, msg: `${w.name} จะเสียรางวัลนี้และถูกพักสิทธิ์ คืนสิทธิ์ให้ได้ที่แท็บผู้ร่วมงาน`, ok: 'สุ่มใหม่', run: () => api('admin/win/reroll', { id }) }) },
   addPerson: () => ask({ title: 'เพิ่มผู้ร่วมงาน', fields: [{ label: 'ชื่อ', name: 'name' }, { label: 'เบอร์โทรศัพท์', name: 'phone', type: 'tel' }], run: d => api('admin/person', d) }),

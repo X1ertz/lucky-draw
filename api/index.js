@@ -4,7 +4,7 @@ import * as webpush from 'web-push'
 import QRCode from 'qrcode'
 import { waitUntil } from '@vercel/functions'
 import { ready, redis, load, update, rand } from '../lib/store.js'
-import { active, minLevel, given, pick } from '../lib/rules.js'
+import { active, minLevel, given, pick, winnersOf, wheelFor } from '../lib/rules.js'
 
 const env = process.env
 const PASSWORD = env.ADMIN_PASSWORD || ''
@@ -56,7 +56,7 @@ function award(db, prize, people, drawId, stages) {
   db.wins.push(...wins)
   db.busyUntil = wins.at(-1).revealAt
   db.winV++
-  db.draw = { id: rand(6), prize: prize.name, at, spin, stages, wins: wins.map(w => w.id), winners: wins.map(w => ({ no: w.no, name: w.name, phone: mask(w.phone) })) }
+  db.draw = { id: rand(6), prizeId: prize.id, prize: prize.name, at, spin, stages, wins: wins.map(w => w.id), winners: wins.map(w => ({ no: w.no, name: w.name, phone: mask(w.phone) })) }
   return wins
 }
 
@@ -152,9 +152,11 @@ const adminApi = {
     const p = prizeOf(db, b.id), n = qtyOf(b.n)
     need(n <= p.qty - given(db, p.id), 'ของรางวัลเหลือไม่พอ')
     need(active(db).length, 'ยังไม่มีผู้ลงทะเบียน')
-    need(n <= active(db).length, `มีผู้ร่วมงาน ${active(db).length} คน สุ่มพร้อมกันได้ไม่เกินนี้`)
+    const had = winnersOf(db, p.id), { can } = wheelFor(db, p.id)
+    need(can, 'ทุกคนได้รางวัลนี้ครบแล้ว')
+    need(n <= can, `เหลือคนที่ยังไม่เคยได้รางวัลนี้ ${can} คน สุ่มได้ไม่เกินนี้`)
     const stages = []
-    return award(db, p, pick(db, n, undefined, stages), rand(9), stages)
+    return award(db, p, pick(db, n, had, stages), rand(9), stages)
   },
   'POST person': (db, b) => { const { old } = addPerson(db, b); need(!old, 'เบอร์นี้ลงทะเบียนแล้ว', 409) },
   'POST person/active': (db, b) => {
@@ -168,7 +170,7 @@ const adminApi = {
     idle(db)
     const w = winOf(db, b.id); need(w.status === 'won', 'รายการนี้สุ่มใหม่ไม่ได้')
     const prize = prizeOf(db, w.prizeId)
-    const inDraw = new Set(db.wins.filter(x => x.drawId === w.drawId).map(x => x.pid))
+    const inDraw = new Set([...winnersOf(db, prize.id), ...db.wins.filter(x => x.drawId === w.drawId).map(x => x.pid)])
     const stages = [], next = pick(db, 1, inDraw, stages)
     need(next.length, 'ไม่มีผู้ร่วมงานคนอื่นให้สุ่มแทน')
     w.status = 'void'
@@ -228,9 +230,16 @@ async function route(req) {
   need(isAdmin(db, req), 'กรุณาเข้าสู่ระบบ', 401)
   const k = req.method + ' ' + p.slice(6)
   if (k === 'GET live') { const wait = Math.max(0, db.busyUntil - Date.now()); return json({ v: db.ver + (wait ? revealed(db).length : 'r'), title: db.title, count: db.people.length, wait, draw: db.draw?.id || '' }) }
+  if (k === 'GET ready') { // หน้าเตรียมหมุนของรางวัลหนึ่งชิ้น
+    const prizes = db.prizes.map(x => ({ id: x.id, name: x.name, qty: x.qty, left: x.qty - given(db, x.id) }))
+    const p = prizes.find(x => x.id === url.searchParams.get('id')) || prizes.find(x => x.left) || prizes[0]
+    if (!p) return json({ prizes })
+    const { can, list } = wheelFor(db, p.id)
+    return json({ prizes, prize: p, people: active(db).length, can, list: list.map(x => [x.no, x.name]) })
+  }
   if (k === 'GET wheel') {
     const d = need(db.draw?.stages && db.draw, 'ยังไม่มีการสุ่ม', 404), names = new Map(db.people.map(x => [x.no, x.name]))
-    return json({ id: d.id, prize: d.prize, spin: d.spin, elapsed: Date.now() - d.at, winners: d.winners, stages: d.stages.map(s => ({ from: s.from, list: s.nos.map(no => [no, names.get(no) || '']) })) })
+    return json({ id: d.id, prizeId: d.prizeId, prize: d.prize, spin: d.spin, elapsed: Date.now() - d.at, winners: d.winners, stages: d.stages.map(s => ({ from: s.from, list: s.nos.map(no => [no, names.get(no) || '']) })) })
   }
   if (k === 'GET csv') return new Response(csv(db), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="winners.csv"', 'cache-control': 'no-store' } })
   if (k === 'GET qr') {

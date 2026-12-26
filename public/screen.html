@@ -25,8 +25,20 @@ body{background:var(--red);color:#fff;height:100dvh;overflow:hidden}
 #got b{font-size:clamp(28px,3.6vw,72px);line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}
 #got span{font-size:clamp(18px,2.1vw,42px);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @keyframes in{from{transform:translateX(-12%) scale(.9);opacity:0}}
+#pick{display:grid;gap:2.4vh;justify-items:start;align-content:start}
+#pick .row{display:flex;align-items:center;gap:1.4vw;font-size:clamp(18px,1.8vw,36px)}
+.step{display:flex;align-items:center;background:#fff;color:var(--ink);border-radius:14px;overflow:hidden}
+.step button{background:none;color:var(--ink);padding:0;width:clamp(48px,4.4vw,84px);min-height:clamp(48px,4.4vw,84px);font-size:clamp(24px,2.4vw,48px);border-radius:0}
+.step output{min-width:2.2em;text-align:center;font-weight:600;font-size:clamp(24px,2.6vw,52px)}
+#go{font-size:clamp(24px,3vw,60px);padding:.45em 1.3em;border-radius:18px;width:100%;box-shadow:0 .16em 0 #b98500}
+#go:active{transform:translateY(.1em);box-shadow:0 .06em 0 #b98500}
+#msg{min-height:1.5em}
+#chips{display:flex;flex-wrap:wrap;gap:10px;max-height:24vh;overflow:auto;padding:4px}
+#chips button{background:var(--deep);font-weight:400;font-size:clamp(15px,1.3vw,26px);min-height:44px}
+#chips button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600}
+#more{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}#more button:not(.gold){background:var(--deep)}#more button{font-size:clamp(18px,1.7vw,34px);padding:.5em 1.2em}
 /* สรุปผล */
-#draw{height:100%;display:grid;grid-template-rows:auto 1fr;padding:4vh 4vw 5vh;gap:3vh;text-align:center}
+#draw{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:4vh 4vw 5vh;gap:3vh;text-align:center}
 #draw h1{font-size:clamp(28px,4.6vw,90px);color:var(--gold);text-wrap:balance}#draw .st{font-size:clamp(18px,2vw,40px)}
 #grid{display:grid;gap:1.6vw;grid-template-columns:repeat(var(--c),minmax(0,1fr));align-content:center;overflow:auto;container-type:size}
 .t{background:var(--gold);color:var(--ink);border-radius:1.2vw;padding:calc(var(--h)*.08) 1vw;height:var(--h);display:grid;align-content:center;overflow:hidden;animation:hit .45s}
@@ -40,23 +52,26 @@ body{background:var(--red);color:#fff;height:100dvh;overflow:hidden}
 #spin{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:4vh;padding:4vh 6vw}#wheel{width:min(80vw,52vh);margin:auto}#side{height:100%}}
 </style></head><body>
 <section id="idle"><div><h1 id="title"></h1><p>ลงทะเบียนแล้ว <b id="count">0</b> คน</p></div><div><div id="qr"></div><p class="scan">สแกนเพื่อลงทะเบียน</p></div></section>
-<section id="spin" hidden><div id="wheel"><canvas id="cv" width="1400" height="1400"></canvas><div id="hub"><b id="now"></b><span id="left"></span></div><div id="ptr"></div></div><div id="side"><h1 id="sp"></h1><p id="ss" role="status"></p><ul id="got"></ul></div></section>
-<section id="draw" hidden><div><h1 id="prize"></h1><p class="st">ขอแสดงความยินดี เชิญรับรางวัลที่เวที</p></div><div id="grid"></div></section>
-<div class="ctl"><button id="back">หน้า QR</button><button id="full">เต็มจอ + เสียง</button></div>
+<section id="spin" hidden><div id="wheel"><canvas id="cv" width="1400" height="1400"></canvas><div id="hub"><b id="now"></b><span id="left"></span></div><div id="ptr"></div></div><div id="side"><h1 id="sp"></h1><p id="ss" role="status"></p><ul id="got"></ul>
+<div id="pick"><div class="row"><span>จำนวนที่หมุน</span><div class="step"><button id="less" aria-label="ลดจำนวน">−</button><output id="num">1</output><button id="plus" aria-label="เพิ่มจำนวน">+</button></div></div><button class="gold" id="go">หมุนวงล้อ</button><p id="msg" role="alert"></p><div id="chips" aria-label="เลือกของรางวัล"></div></div></div></section>
+<section id="draw" hidden><div><h1 id="prize"></h1><p class="st">ขอแสดงความยินดี เชิญรับรางวัลที่เวที</p></div><div id="grid"></div><div id="more"></div></section>
+<div class="ctl"><button id="open">ไปหน้าวงล้อ</button><button id="back">หน้า QR</button><button id="full">เต็มจอ + เสียง</button></div>
 <script>
 const $ = id => document.getElementById(id), pad = n => String(n).padStart(3, '0'), TAU = Math.PI * 2
 let ac, run = 0
 async function get(u) { const r = await fetch('/api/admin/' + u); if (r.status === 401) location.href = '/admin'; if (!r.ok) throw Error(); return r.json() }
 async function qr() { try { $('qr').innerHTML = (await get('qr')).svg } catch { setTimeout(qr, 3000) } }
 function tone(f, d = .05, v = .15, at = 0) { if (ac?.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d) }
-function show(id) { for (const s of ['idle', 'spin', 'draw']) $(s).hidden = s !== id }
+let mode = 'idle' // idle | ready | spin | draw
+function show(m) { mode = m; $('idle').hidden = m !== 'idle'; $('spin').hidden = m !== 'spin' && m !== 'ready'; $('draw').hidden = m !== 'draw'; $('pick').hidden = m !== 'ready'; $('got').hidden = m === 'ready'; $('open').hidden = m !== 'idle' && m !== 'draw'; $('back').hidden = m === 'idle' }
 
 // ---------- วงล้อ: 1 ช่อง = 1 คนที่มีสิทธิ์ ----------
 const COL = [['#ffc72c', '#2b0610'], ['#ffffff', '#2b0610'], ['#8f0a20', '#ffffff'], ['#f4845f', '#2b0610']]
 const colorOf = (i, n) => i === n - 1 && n % 4 === 1 && n > 1 ? COL[2] : COL[i % 4]
 function paint(list, win = -1) {
-  const c = $('cv'), g = c.getContext('2d'), R = c.width / 2, n = list.length, a = TAU / n
+  const c = $('cv'), g = c.getContext('2d'), R = c.width / 2, n = list.length, a = TAU / (n || 1)
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.width); g.translate(R, R)
+  if (!n) { g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = '#8f0a20'; g.fill(); return }
   for (let i = 0; i < n; i++) {
     g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, i * a, (i + 1) * a + (n > 1 ? .001 : 0)); g.closePath()
     g.fillStyle = colorOf(i, n)[0]; g.fill()
@@ -79,6 +94,48 @@ function paint(list, win = -1) {
   }
 }
 
+// ---------- หน้าเตรียมหมุน: เลือกรางวัล เลือกจำนวน กดหมุน ----------
+let R0, want = 0, angle = 0
+async function ready(id, keep) {
+  const me = keep ? run : ++run
+  let d; try { d = await get('ready?id=' + encodeURIComponent(id || '')) } catch { return }
+  if (me !== run || (keep && mode !== 'ready')) return
+  if (!d.prize) { $('sp').textContent = 'ยังไม่มีของรางวัล'; $('ss').textContent = 'เพิ่มได้ที่หน้าผู้จัดงาน' }
+  await document.fonts.load('600 40px Mitr', 'ก1').catch(() => {})
+  if (me !== run) return
+  if (!keep) want = 0
+  R0 = d
+  if (d.prize) {
+    $('sp').textContent = d.prize.name; $('ss').textContent = d.prize.left ? `เหลือ ${d.prize.left} จาก ${d.prize.qty} รางวัล` : `แจกครบ ${d.prize.qty} รางวัลแล้ว`
+    if (location.hash.slice(1) !== d.prize.id) history.replaceState(null, '', '#' + d.prize.id)
+  }
+  const list = d.list || []
+  if (!keep || JSON.stringify(list) !== ready.shown || mode !== 'ready') { ready.shown = JSON.stringify(list); paint(list) }
+  $('cv').style.transform = `rotate(${angle}rad)`
+  $('now').textContent = list.length || '–'; $('left').textContent = 'คนมีสิทธิ์ลุ้น'
+  $('chips').replaceChildren(...d.prizes.map(p => { const b = document.createElement('button'); b.textContent = p.left ? `${p.name} (${p.left})` : `${p.name} ครบแล้ว`; b.setAttribute('aria-pressed', p.id === d.prize?.id); b.onclick = () => ready(p.id); return b }))
+  show('ready'); count()
+  $('msg').textContent = !d.prize || !d.prize.left ? '' : !d.people ? 'ยังไม่มีผู้ลงทะเบียน' : !d.can ? 'ทุกคนได้รางวัลนี้แล้ว ต้องมีคนใหม่ลงทะเบียนก่อน' : ''
+  if (!keep) $('go').focus({ preventScroll: true })
+}
+function count() {
+  const max = R0?.prize ? Math.min(R0.prize.left, R0.can) : 0, n = Math.max(max ? 1 : 0, Math.min(want || max, max))
+  $('num').textContent = n; $('less').disabled = n <= 1; $('plus').disabled = n >= max
+  $('go').disabled = !n; return n
+}
+$('less').onclick = () => { want = count() - 1; count() }
+$('plus').onclick = () => { want = count() + 1; count() }
+$('go').onclick = async () => {
+  const n = count(); if (!n) return
+  try { ac ??= new AudioContext(); ac.resume() } catch {}
+  $('go').disabled = true; $('msg').textContent = ''
+  try {
+    const r = await fetch('/api/admin/draw', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: R0.prize.id, n }) })
+    if (!r.ok) throw Error((await r.json()).error)
+    await check()
+  } catch (e) { $('msg').textContent = e.message || 'เชื่อมต่อไม่ได้ ลองอีกครั้ง'; count() }
+}
+
 async function start(id) {
   const me = ++run
   let d; try { d = await get('wheel') } catch { return }
@@ -86,7 +143,7 @@ async function start(id) {
   await document.fonts.load('600 40px Mitr', 'ก1').catch(() => {})
   const t0 = performance.now() - d.elapsed, N = d.winners.length
   $('sp').textContent = `${d.prize} ${N} รางวัล`; $('got').replaceChildren(); show('spin')
-  let i = -1, list, angle = Math.random() * TAU, from, to, begin, land, seg, lastTick = 0, wi
+  let i = -1, list, from, to, begin, land, seg, lastTick = 0, wi
   const at = k => t0 + d.spin * (k + 1)
   const setList = () => { const s = d.stages.findLast(s => s.from <= i), out = new Set(d.winners.slice(0, i).map(w => w.no)); list = s.list.filter(x => !out.has(x[0])) }
   function next(now) {
@@ -130,23 +187,37 @@ function finish(d, me) {
   if (me !== run) return
   const n = d.winners.length, c = cols(n), rows = Math.ceil(n / c)
   $('prize').textContent = `${d.prize} ${n} รางวัล`
+  $('more').replaceChildren(); more(d.prizeId, me)
   $('grid').style.setProperty('--c', c)
   $('grid').style.setProperty('--h', `max(70px, min(56cqh, calc((100cqh - ${(rows - 1) * 1.6}vw) / ${rows} - 6px)))`)
   $('grid').replaceChildren(...d.winners.map(w => { const t = document.createElement('div'); t.className = 't'; for (const [k, v] of [['n', pad(w.no)], ['w', w.name], ['p', w.phone]]) { const e = document.createElement('div'); e.className = k; e.textContent = v; t.append(e) } return t }))
   show('draw'); [523, 659, 784, 1047].forEach((f, k) => tone(f, .5, .35, k * .14))
 }
-$('back').onclick = () => { run++; show('idle') }
+async function more(id, me) { // ปุ่มไปต่อหลังประกาศผล
+  const d = await get('ready?id=' + encodeURIComponent(id || '')).catch(() => null)
+  if (!d?.prize || me !== run) return
+  const add = (t, to, c) => { const b = document.createElement('button'); b.textContent = t; b.className = c; b.onclick = () => ready(to); $('more').append(b) }
+  if (d.prize.id === id && d.prize.left && d.can) add(`หมุน ${d.prize.name} ต่อ (เหลือ ${d.prize.left})`, id, 'gold')
+  const k = d.prizes.findIndex(p => p.id === id), nx = [...d.prizes.slice(k + 1), ...d.prizes.slice(0, Math.max(k, 0))].find(p => p.left)
+  if (nx) add('รางวัลถัดไป: ' + nx.name, nx.id, $('more').children.length ? '' : 'gold')
+}
+$('open').onclick = () => ready(location.hash.slice(1))
+$('back').onclick = () => { run++; history.replaceState(null, '', '#qr'); show('idle') }
+function route() { const h = location.hash.slice(1); if (mode === 'spin') return; if (h && h !== 'qr') ready(h); else { run++; show('idle') } }
+addEventListener('hashchange', route)
 $('full').onclick = () => { ac ??= new AudioContext(); ac.resume(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}) }
 // ถามทุกวินาที วงล้อเดินตามเวลาของเซิร์ฟเวอร์ จึงหยุดพร้อมมือถือแขก
-let last
-async function live() {
+let last, ver
+async function check() {
   try {
     const d = await get('live')
     $('title').textContent = d.title; $('count').textContent = d.count
     if (d.draw && d.draw !== last && (last !== undefined || d.wait)) start(d.draw)
     last = d.draw
+    // มีคนลงทะเบียนเพิ่มหรือแก้ของรางวัล: อัปเดตวงล้อที่รอหมุนอยู่
+    if (d.v !== ver) { ver = d.v; if (mode === 'ready' && !d.wait) ready(R0?.prize?.id, true) }
   } catch {}
-  setTimeout(live, 1000)
 }
-qr(); live()
+async function live() { await check(); setTimeout(live, 1000) }
+qr(); check().then(() => { if (mode !== 'spin') route() }); setTimeout(live, 1000)
 </script></body></html>
