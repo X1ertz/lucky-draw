@@ -2,7 +2,7 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>จอใหญ่จับสลาก</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.png">
 <style>
-body{background:#a90d29;color:#fff;height:100dvh;overflow:hidden}
+body{background:#0a433b;color:#fff;height:100dvh;overflow:hidden}
 #cv{position:fixed;inset:0;width:100%;height:100%}
 section{position:relative;height:100%}
 h1{color:var(--gold);text-wrap:balance;line-height:1.25}
@@ -10,35 +10,35 @@ h1{color:var(--gold);text-wrap:balance;line-height:1.25}
 #idle{display:grid;grid-template-columns:1fr auto;gap:6vw;align-items:center;padding:14vh 7vw 8vh}
 #idle h1{color:#fff;font-size:clamp(32px,5.2vw,106px)}
 #idle p{font-size:clamp(18px,2.2vw,44px);margin-top:2vh}#idle b{color:var(--gold);font-size:2em;line-height:1.2;padding-right:.15em}
-#begin{margin-top:4vh}
+#idle .xm{color:var(--gold);margin:0 0 1vh;font-weight:600}#begin{margin-top:4vh}
 #qr{background:#fff;border-radius:28px;padding:2vmin;width:min(56vh,34vw)}#qr svg{display:block;width:100%;height:auto}
-.scan{text-align:center;font-size:clamp(16px,1.8vw,36px)!important;font-weight:600}
+.scan{text-align:center;font-size:clamp(16px,1.8vw,36px)!important;font-weight:600;background:#06352a;border-radius:14px;padding:.3em .8em}
 /* โครง 2 ฝั่ง: ซ้ายเป็นภาพ ขวาเป็นปุ่ม */
 .two{display:grid;grid-template-columns:62vw minmax(0,1fr);align-items:center;padding:12vh 3.5vw 9vh 0}
 .panel{display:grid;gap:2.2vh;align-content:center;justify-items:start;min-height:0;max-height:79vh}
 .steps{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:clamp(14px,1.15vw,24px)}
-.steps li{padding:.25em .9em;border-radius:99px;background:#5d0819;color:#f3c9d0}.steps li.on{background:#fff;color:var(--ink);font-weight:600}
+.steps li{padding:.25em .9em;border-radius:99px;background:#06352a;color:#bfe0d3}.steps li.on{background:#fff;color:var(--ink);font-weight:600}
 .panel h1{font-size:clamp(28px,3.5vw,72px)}
 .panel p{font-size:clamp(17px,1.7vw,34px)}
 .big{font-size:clamp(22px,2.6vw,54px);padding:.5em 1.1em;border-radius:18px;width:100%;box-shadow:0 .16em 0 #b98500}.big:active{transform:translateY(.1em);box-shadow:0 .06em 0 #b98500}
-.big:disabled{opacity:1;background:#7f3a2a;color:#e8bfa6;box-shadow:none}
-.dark{background:#5d0819;font-weight:400;font-size:clamp(15px,1.3vw,26px)}
+.big:disabled{opacity:1;background:#3d6a58;color:#bcd8cb;box-shadow:none}
+.dark{background:#06352a;font-weight:400;font-size:clamp(15px,1.3vw,26px)}
 .err{color:#ffe08a}.err:empty{display:none}
 /* วงล้อของรางวัล */
 #wheel{position:relative;width:min(76vh,48vw);aspect-ratio:1;margin:auto}
 #wheel canvas{width:100%;height:100%;display:block;will-change:transform}
-#wheel::before{content:"";position:absolute;inset:-2.6%;border-radius:50%;background:var(--ink);border:min(.9vh,.6vw) solid var(--gold)}
+#wheel::before{content:"";position:absolute;inset:-3.6%;border-radius:50%;background:repeating-conic-gradient(#d81e3a 0 9deg,#fff 9deg 18deg);border:min(.7vh,.45vw) solid var(--gold)}
 #wheel canvas{position:relative}
 #hub{position:absolute;inset:38%;border-radius:50%;background:var(--ink);display:grid;place-content:center;text-align:center;line-height:1.15;border:min(.7vh,.45vw) solid var(--gold)}
 #hub b{font-size:min(7vh,4.2vw);font-weight:600;color:var(--gold)}#hub span{font-size:max(12px,min(2.1vh,1.2vw))}
-#ptr{position:absolute;right:-9%;top:50%;width:11%;height:9%;transform:translateY(-50%);background:#fff;clip-path:polygon(0 50%,100% 0,100% 100%)}
+#ptr{position:absolute;right:-10%;top:50%;width:11%;height:9%;transform:translateY(-50%);background:#fff;clip-path:polygon(0 50%,100% 0,100% 100%)}
 #chips{display:flex;flex-wrap:wrap;gap:8px;max-height:20vh;overflow:auto;padding:3px}#chips button{min-height:44px}
 /* จับผู้โชคดี */
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:1vw;font-size:clamp(17px,1.6vw,32px)}
 .step{display:flex;align-items:center;background:#fff;color:var(--ink);border-radius:14px;overflow:hidden}
 .step button{background:none;color:var(--ink);padding:0;width:clamp(48px,3.8vw,76px);min-height:clamp(48px,3.8vw,76px);font-size:clamp(24px,2.2vw,44px);border-radius:0}
 .step output{min-width:2em;text-align:center;font-weight:600;font-size:clamp(24px,2.3vw,46px)}
-.pill{background:#5d0819;border-radius:14px;padding:.5em .9em}.pill b{color:var(--gold);font-weight:600}
+.pill{background:#06352a;border-radius:14px;padding:.5em .9em}.pill b{color:var(--gold);font-weight:600}
 #pulling .panel{align-content:start;grid-template-rows:auto auto auto minmax(0,1fr);height:79vh}
 #got{overflow:hidden;display:flex;flex-direction:column;gap:1.2vh;margin:0;padding:0;list-style:none;width:100%}
 #got li{flex:none;background:var(--gold);color:var(--ink);border-radius:14px;padding:.7vh 1.2vw;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 1.2vw;align-items:center}
@@ -55,20 +55,20 @@ h1{color:var(--gold);text-wrap:balance;line-height:1.25}
 .t .p{font-size:min(calc(var(--h)*.11),calc(100cqw/var(--c)*.075));line-height:1.4}
 @keyframes hit{from{transform:scale(.8);opacity:0}}
 #more{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}#more button{font-size:clamp(18px,1.9vw,38px);padding:.5em 1.2em}
-dialog{border:0;border-radius:20px;padding:28px;width:min(440px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:#2b0610b0}dialog h2{font-size:24px;margin-bottom:10px}dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .err{color:var(--red)}
+dialog{border:0;border-radius:20px;padding:28px;width:min(440px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:#0b2a20b0}dialog h2{font-size:24px;margin-bottom:10px}dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .err{color:var(--red)}
 #bk{position:fixed;left:14px;top:14px;z-index:3}
 .ctl{position:fixed;right:14px;bottom:12px;z-index:3;display:flex;gap:8px;opacity:.45}.ctl:hover,.ctl:focus-within{opacity:1}
-#bk,.ctl button{background:#5d0819;font-size:15px;font-weight:400;min-height:44px}
+#bk,.ctl button{background:#06352a;font-size:15px;font-weight:400;min-height:44px}
 @media(max-width:700px),(orientation:portrait){
 #idle{grid-template-columns:1fr;text-align:center;align-content:center;gap:3vh;padding:80px 6vw 70px}#qr{width:min(64vw,40vh);margin:auto}
 .two{grid-template-columns:1fr;grid-template-rows:50dvh minmax(0,1fr);padding:0 5vw 64px;align-items:start}
 #prize .two,#prize.two{grid-template-rows:46dvh minmax(0,1fr)}
 #wheel{width:min(76vw,36vh);margin-top:9vh}.panel{padding:14px 5px 8px;max-height:none;overflow:auto;gap:12px;align-content:start}
-#pulling .panel{height:auto;max-height:100%}#eggs::before,#pulling::before{content:"";position:absolute;inset:50dvh 0 0;background:#7d0d25}.panel{position:relative}
+#pulling .panel{height:auto;max-height:100%}#eggs::before,#pulling::before{content:"";position:absolute;inset:50dvh 0 0;background:#0a4334}.panel{position:relative}
 #draw{padding:76px 5vw 70px}}
 </style></head><body>
 <canvas id="cv" aria-hidden="true"></canvas>
-<section id="idle"><div><h1 id="title"></h1><p>ลงทะเบียนแล้ว <b id="count">0</b> คน</p><button class="gold big" id="begin">เริ่มจับรางวัล</button></div><div><div id="qr"></div><p class="scan">สแกนเพื่อลงทะเบียน</p></div></section>
+<section id="idle"><div><p class="xm">สุขสันต์วันคริสต์มาส</p><h1 id="title"></h1><p>ลงทะเบียนแล้ว <b id="count">0</b> คน</p><button class="gold big" id="begin">เริ่มจับรางวัล</button></div><div><div id="qr"></div><p class="scan">สแกนเพื่อลงทะเบียน</p></div></section>
 
 <section id="prize" class="two" hidden><div id="wheel"><canvas id="wh" width="1200" height="1200"></canvas><div id="hub"><b id="kinds"></b><span>ชนิด</span></div><div id="ptr"></div></div>
 <div class="panel"><ol class="steps"><li class="on">1 เลือกของ</li><li>2 จับผู้โชคดี</li><li>3 ประกาศผล</li></ol><h1 id="pt" role="status"></h1><p id="ps"></p><button class="gold big" id="spin"></button><p class="err" id="pe" role="alert"></p><button class="dark" id="self">เลือกของเองโดยไม่หมุน</button><div id="chips" hidden></div></div></section>
@@ -78,7 +78,7 @@ dialog{border:0;border-radius:20px;padding:28px;width:min(440px,calc(100vw - 32p
 
 <section id="pulling" class="two" hidden><div></div><div class="panel"><ol class="steps"><li>1 เลือกของ</li><li class="on">2 จับผู้โชคดี</li><li>3 ประกาศผล</li></ol><h1 id="lt"></h1><p id="ls" role="status"></p><ul id="got"></ul></div></section>
 
-<section id="draw" hidden><div><h1 id="rt"></h1><p class="st">ขอแสดงความยินดี เชิญรับรางวัลที่เวที</p></div><div id="grid"></div><div id="more"></div></section>
+<section id="draw" hidden><div><h1 id="rt"></h1><p class="st">สุขสันต์วันคริสต์มาส ขอแสดงความยินดี เชิญรับรางวัลที่เวที</p></div><div id="grid"></div><div id="more"></div></section>
 
 <dialog id="rd"><h2>รีเซ็ตผลการจับทั้งหมด?</h2><p>ของรางวัลกลับมาครบ ทุกคนกลับมามีสิทธิ์ รายชื่อยังอยู่ ย้อนกลับไม่ได้</p><p class="err" id="re" role="alert"></p><div><button class="plain" id="rn">ยกเลิก</button><button id="ry">รีเซ็ต</button></div></dialog>
 <button id="bk">← กลับ</button>
@@ -96,7 +96,9 @@ async function post(u, b = {}) {
 async function qr() { try { $('qr').innerHTML = (await get('qr')).svg } catch { setTimeout(qr, 3000) } }
 function tone(f, d = .05, v = .15, at = 0) { if (ac?.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d) }
 const wake = () => { try { ac ??= new AudioContext(); ac.resume() } catch {} }
-const fanfare = () => [523, 659, 784, 1047].forEach((f, k) => tone(f, .5, .35, k * .14))
+// ทำนองกระดิ่งคริสต์มาส (Jingle Bells ค.ศ. 1857)
+const BELL = [[659, 0], [659, 1], [659, 2], [659, 4], [659, 5], [659, 6], [659, 8], [784, 9], [523, 10], [587, 11.5], [659, 12]]
+const fanfare = (n = 11) => BELL.slice(0, n).forEach(([f, b]) => { tone(f, .45, .32, b * .17); tone(f * 2, .6, .12, b * .17) })
 const hash = h => { if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h) }
 
 // หน้าจอ: idle = QR, prize = ขั้น 1, eggs + pulling = ขั้น 2, draw = ขั้น 3
@@ -113,18 +115,18 @@ function chrome_() {
 }
 
 // ---------- วงล้อเลือกของรางวัล: 1 ช่อง = 1 ชนิด ----------
-const COL = [['#ffc72c', '#2b0610'], ['#ffffff', '#2b0610'], ['#8f0a20', '#ffffff'], ['#f4845f', '#2b0610']]
+const COL = [['#d81e3a', '#ffffff'], ['#fffaf0', '#0b2a20'], ['#12784f', '#ffffff'], ['#ffc72c', '#0b2a20']]
 const colorOf = (i, n) => i === n - 1 && n % 4 === 1 && n > 1 ? COL[2] : COL[i % 4]
 function paint(list, win = -1) {
   const c = $('wh'), g = c.getContext('2d'), R = c.width / 2, n = list.length, a = TAU / (n || 1)
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.width); g.translate(R, R)
-  if (!n) { g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = '#8f0a20'; g.fill(); return }
+  if (!n) { g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = '#12784f'; g.fill(); return }
   for (let i = 0; i < n; i++) {
     g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, i * a, (i + 1) * a + (n > 1 ? .001 : 0)); g.closePath()
     g.fillStyle = colorOf(i, n)[0]; g.fill()
-    if (n > 1 && n <= 150) { g.strokeStyle = '#2b0610'; g.lineWidth = n > 60 ? 1.5 : 3; g.stroke() }
+    if (n > 1 && n <= 150) { g.strokeStyle = '#0b2a20'; g.lineWidth = n > 60 ? 1.5 : 3; g.stroke() }
   }
-  if (win >= 0 && n <= 150) { g.globalAlpha = .62; g.fillStyle = '#2b0610'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, (win + 1) * a, win * a + TAU); g.closePath(); if (n > 1) g.fill(); g.globalAlpha = 1 }
+  if (win >= 0 && n <= 150) { g.globalAlpha = .62; g.fillStyle = '#0b2a20'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, (win + 1) * a, win * a + TAU); g.closePath(); if (n > 1) g.fill(); g.globalAlpha = 1 }
   // ตัวหนังสือ: มีชื่อเมื่อช่องกว้างพอ เหลือแค่เลขเมื่อแคบ และไม่มีเมื่อแคบมาก
   const px = Math.min(74, a * R * .8 * .62)
   if (px < 13) return
@@ -186,7 +188,7 @@ async function turn(id) {
     const k = Math.floor((((-angle % TAU) + TAU) % TAU) / a) % n
     if (k !== seg) { seg = k; $('pt').textContent = list[k][1]; if (now - tick > 45) { tick = now; tone(520 + 200 * (1 - p), .035, .14) } }
     if (p < 1) return requestAnimationFrame(f)
-    turning = false; won_ = d.prizeId; paint(list, wi); fanfare()
+    turning = false; won_ = d.prizeId; paint(list, wi); fanfare(3)
     $('pt').textContent = list[wi][1]; $('ps').textContent = 'ได้แจกรางวัลนี้!'; $('spin').textContent = 'ไปจับผู้โชคดี'; $('spin').hidden = false; $('spin').disabled = false; chrome_(); $('spin').focus({ preventScroll: true })
   })
 }

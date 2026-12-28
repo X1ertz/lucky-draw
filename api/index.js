@@ -227,7 +227,7 @@ async function route(req) {
   if (key === 'GET manifest') {
     // iPhone แยกที่เก็บข้อมูลของแอปบนหน้าจอโฮม จึงฝากบัตรไปกับ start_url
     const t = db.people.find(x => x.token === url.searchParams.get('t'))?.token
-    return json({ name: db.title, short_name: 'จับสลาก', start_url: t ? '/?t=' + t : '/', display: 'standalone', background_color: '#c8102e', theme_color: '#c8102e', icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png' }] }, 200, { 'content-type': 'application/manifest+json' })
+    return json({ name: db.title, short_name: 'จับสลาก', start_url: t ? '/?t=' + t : '/', display: 'standalone', background_color: '#06302a', theme_color: '#06302a', icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png' }] }, 200, { 'content-type': 'application/manifest+json' })
   }
   if (key === 'POST login') {
     need(PASSWORD, 'ยังไม่ได้ตั้ง ADMIN_PASSWORD ใน Vercel › Settings › Environment Variables แล้ว Redeploy', 503)
@@ -259,7 +259,7 @@ async function route(req) {
   if (k === 'GET qr') {
     const base = (env.PUBLIC_URL || (env.VERCEL_ENV === 'production' && env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL : `${env.VERCEL ? 'https' : 'http'}://${req.headers.get('host')}`)).replace(/\/$/, '')
     // openExternalBrowser=1 ทำให้ LINE เปิดในเบราว์เซอร์จริง การแจ้งเตือนจึงทำงานได้
-    return json({ url: base, svg: await QRCode.toString(base + '/?openExternalBrowser=1', { type: 'svg', margin: 1, color: { dark: '#2b0610', light: '#ffffff' } }) })
+    return json({ url: base, svg: await QRCode.toString(base + '/?openExternalBrowser=1', { type: 'svg', margin: 1, color: { dark: '#0b2a20', light: '#ffffff' } }) })
   }
   const fn = need(Object.hasOwn(adminApi, k) && adminApi[k], 'ไม่พบ', 404)
   if (req.method === 'GET') return json(fn(db))

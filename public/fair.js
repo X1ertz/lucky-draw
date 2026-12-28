@@ -1,14 +1,14 @@
-// ฉากงานวัด: ท้องฟ้า ไฟราว ชิงช้าสวรรค์ ตะกร้าไข่ และที่คีบไข่ (วาดด้วยโค้ดทั้งหมด)
+// ฉากคริสต์มาส: หมู่บ้านหิมะ ต้นสน ไฟราว ตะกร้าไข่ และที่คีบไข่ (วาดด้วยโค้ดทั้งหมด)
 // พิกัดฉาก: ขอบตะกร้าอยู่ที่ y = 0 กลางตะกร้าอยู่ที่ x = 0
 const Fair = (() => {
-  const TAU = Math.PI * 2, INK = '#2b0610', rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  const TAU = Math.PI * 2, INK = '#0b2a20', rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v))
   const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, out = t => 1 - (1 - t) ** 3, part = (p, a, b) => clamp((p - a) / (b - a), 0, 1)
   const back = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2
   // 3 ชั้น: ฉากหลัง (วาดครั้งเดียว) ไฟราว (วาดห่างๆ) และกองไข่กับที่คีบ (วาดเมื่อขยับ)
   let cv, g, W, H, bg, lamp, lg, V, dirty = true, lampAt = 0, bulbs = [], stall = false, sound = () => {}
 
   // ---------- ไข่ ----------
-  const COLORS = [['#ffc72c', '#fff6da'], ['#ff6f91', '#ffe9ee'], ['#19b5a5', '#e2fbf7'], ['#3d9dff', '#e6f2ff'], ['#ff8a3d', '#fff0e2'], ['#9ccc3c', '#f4fbe2'], ['#a678e8', '#f3ebff']]
+  const COLORS = [['#e0243c', '#fff8ec'], ['#1f9d5b', '#fff8ec'], ['#ffc72c', '#fffaf0'], ['#ffffff', '#e0243c'], ['#7fd3e6', '#ffffff'], ['#a3122b', '#ffd98a'], ['#0f7a55', '#ffe08a']]
   const S = 120 // รัศมีของภาพไข่ต้นแบบ
   function eggPath(c, r) { c.beginPath(); c.moveTo(0, -r * 1.22); c.bezierCurveTo(r * .62, -r * 1.22, r, -r * .38, r, r * .16); c.bezierCurveTo(r, r * .74, r * .56, r * 1.08, 0, r * 1.08); c.bezierCurveTo(-r * .56, r * 1.08, -r, r * .74, -r, r * .16); c.bezierCurveTo(-r, -r * .38, -r * .62, -r * 1.22, 0, -r * 1.22); c.closePath() }
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
@@ -19,9 +19,11 @@ const Fair = (() => {
     x.fillStyle = bot
     if (pat === 1) for (const [a, b, r] of [[-52, -52, 13], [0, -92, 12], [48, -58, 14], [-4, -36, 13], [-86, -14, 10], [88, -14, 10]]) { x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill() }
     if (pat === 2) { x.strokeStyle = bot; x.lineWidth = 13; x.beginPath(); for (let i = -6; i <= 6; i++) x.lineTo(i * 22, i % 2 ? -66 : -40); x.stroke() }
-    let q = x.createRadialGradient(-S * .35, -S * .5, S * .1, 0, 0, S * 1.35); q.addColorStop(0, '#ffffff66'); q.addColorStop(.35, '#ffffff00'); q.addColorStop(.72, '#2b061000'); q.addColorStop(1, '#2b061070')
+    if (pat === 3) { x.strokeStyle = bot; x.lineWidth = 8; x.lineCap = 'round'; for (const [X, Y, r] of [[0, -62, 40], [-70, -24, 17], [70, -24, 17]]) for (let i = 0; i < 6; i++) { x.save(); x.translate(X, Y); x.rotate(i * TAU / 6); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r); if (r > 20) { x.moveTo(-r * .3, -r * .85); x.lineTo(0, -r * .55); x.lineTo(r * .3, -r * .85) } x.stroke(); x.restore() } }
+    if (pat === 4) { x.save(); x.beginPath(); x.rect(-S * 2, -S * 2, S * 4, S * 2.03); x.clip(); x.strokeStyle = bot; x.lineWidth = 20; for (let i = -6; i < 7; i++) { x.beginPath(); x.moveTo(i * 50 - 90, 10); x.lineTo(i * 50 + 60, -170); x.stroke() } x.restore() }
+    let q = x.createRadialGradient(-S * .35, -S * .5, S * .1, 0, 0, S * 1.35); q.addColorStop(0, '#ffffff66'); q.addColorStop(.35, '#ffffff00'); q.addColorStop(.72, '#0b2a2000'); q.addColorStop(1, '#0b2a2070')
     x.fillStyle = q; x.fillRect(-S * 2, -S * 2, S * 4, S * 4)
-    x.fillStyle = '#2b061055'; x.fillRect(-S * 2, 1, S * 4, 5); x.fillStyle = '#ffffff77'; x.fillRect(-S * 2, 6, S * 4, 4); x.restore()
+    x.fillStyle = '#0b2a2055'; x.fillRect(-S * 2, 1, S * 4, 5); x.fillStyle = '#ffffff77'; x.fillRect(-S * 2, 6, S * 4, 4); x.restore()
     x.save(); x.rotate(-.5); x.fillStyle = '#ffffffb8'; x.beginPath(); x.ellipse(-S * .2, -S * .82, S * .2, S * .09, 0, 0, TAU); x.fill(); x.restore()
     eggPath(x, S - 2); x.strokeStyle = INK; x.lineWidth = 5; x.stroke()
     return c
@@ -76,6 +78,10 @@ const Fair = (() => {
   function grip(x, y, a) { // ปลายยางสีแดง
     g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = INK; g.beginPath(); g.roundRect(-15, -13, 30, 38, 14); g.fill(); g.fillStyle = '#e8213b'; g.beginPath(); g.roundRect(-10.5, -9, 21, 29.5, 10); g.fill(); g.fillStyle = '#ffffff80'; g.beginPath(); g.roundRect(-6.5, -4, 5, 16, 3); g.fill(); g.restore()
   }
+  function fur(x0, x1, y, n, r) { // ขนฟูแบบหมวกซานต้า
+    for (const [c, k] of [[INK, 4.5], ['#ffffff', 0]]) { g.fillStyle = c; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(x0 + (x1 - x0) * i / (n - 1), y + (i % 2 ? 2 : -2), r + k, 0, TAU); g.fill() } }
+    g.fillStyle = '#cfe0e6'; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(x0 + (x1 - x0) * i / (n - 1) + 3, y + r * .55, r * .3, 0, TAU); g.fill() }
+  }
   function clawBack(k) { const e = mix([0, 6], [0, -34], k); steel([[0, -128], [0, -96], [0, -60], e], 17); if (k < .8) grip(e[0], e[1], 0) }
   function claw(k) { // k: 0 อ้า → 1 หุบ
     for (const d of [-1, 1]) {
@@ -86,18 +92,30 @@ const Fair = (() => {
     }
     // สลิงและท่อเลื่อน
     const tube = (x, w, y0, y1, c) => { g.fillStyle = INK; g.fillRect(x - w / 2 - 4, y0, w + 8, y1 - y0); const q = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), v)); g.fillStyle = q; g.fillRect(x - w / 2, y0, w, y1 - y0) }
-    tube(0, 22, -1700, -262, ['#7e8a9a', '#ffffff', '#b4bfcc', '#6d7888']); for (let y = -300; y > -1700; y -= 46) { g.fillStyle = '#2b061040'; g.fillRect(-11, y, 22, 5) }
+    tube(0, 24, -1700, -262, ['#dfe6ea', '#ffffff', '#ffffff', '#c3ced4'])
+    g.save(); g.beginPath(); g.rect(-12, -1700, 24, 1438); g.clip(); g.strokeStyle = '#d81e3a'; g.lineWidth = 13; g.lineCap = 'butt'; for (let y = -270; y > -1720; y -= 38) { g.beginPath(); g.moveTo(-22, y + 14); g.lineTo(22, y - 14); g.stroke() } g.fillStyle = '#ffffff70'; g.fillRect(-7, -1700, 4, 1438); g.restore()
     tube(0, 44, -420, -262, ['#6d7888', '#f4f8fc', '#aab6c4', '#5c6675']); g.fillStyle = INK; g.fillRect(-30, -424, 60, 9)
     // ตัวเครื่อง
     const body = new Path2D(); body.moveTo(-58, -146); body.lineTo(-66, -214); body.bezierCurveTo(-66, -262, -36, -278, 0, -278); body.bezierCurveTo(36, -278, 66, -262, 66, -214); body.lineTo(58, -146); body.closePath()
     g.strokeStyle = INK; g.lineWidth = 11; g.stroke(body); let q = g.createLinearGradient(-66, 0, 66, 0); q.addColorStop(0, '#9d0c25'); q.addColorStop(.28, '#ff4a5e'); q.addColorStop(.5, '#e8213b'); q.addColorStop(1, '#8f0a20'); g.fillStyle = q; g.fill(body)
     g.save(); g.clip(body); g.fillStyle = '#ffffffb0'; g.beginPath(); g.ellipse(-30, -236, 11, 24, .45, 0, TAU); g.fill(); g.restore()
-    g.fillStyle = INK; g.beginPath(); g.roundRect(-72, -162, 144, 34, 14); g.fill(); q = g.createLinearGradient(-66, 0, 66, 0); q.addColorStop(0, '#c98a12'); q.addColorStop(.3, '#ffe89a'); q.addColorStop(.55, '#ffc72c'); q.addColorStop(1, '#b57808'); g.fillStyle = q; g.beginPath(); g.roundRect(-67, -157, 134, 24, 10); g.fill()
+    fur(-64, 64, -146, 9, 17); fur(-26, 26, -276, 4, 13)
     g.fillStyle = '#ffc72c'; g.strokeStyle = INK; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 27, a = i * Math.PI / 5; g.lineTo(Math.sin(a) * r, -204 - Math.cos(a) * r) } g.closePath(); g.stroke(); g.fill()
-    bolt(-34, -145, 7); bolt(34, -145, 7)
   }
 
   // ---------- ตะกร้าไม้ไผ่และแผง ----------
+  // พวงใบสน: เข็มสนสั้นๆ ตามเส้น P(t)
+  function garland(c, P, n, r) {
+    c.lineCap = 'round'
+    for (const [col, k, w] of [['#0a3a28', 1.12, .3], ['#14693f', 1, .22], ['#2f9a5c', .8, .16]]) { c.strokeStyle = col; c.lineWidth = r * w; c.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = P(i / n); for (let j = 0; j < 4; j++) { const a = i * 2.4 + j * TAU / 4 + k; c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k) } } c.stroke() }
+  }
+  function ball(c, x, y, r, col) { c.fillStyle = INK; c.beginPath(); c.arc(x, y, r * 1.16, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.fillStyle = '#ffffffb0'; c.beginPath(); c.arc(x - r * .33, y - r * .33, r * .27, 0, TAU); c.fill() }
+  function bow(c, x, y, r) {
+    c.save(); c.translate(x, y); c.scale(r, r); c.strokeStyle = INK; c.lineWidth = .14; c.lineJoin = 'round'
+    for (const d of [-1, 1]) { c.fillStyle = '#b30f2a'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(d * .3, .7, d * .85, 1.35); c.lineTo(d * .42, 1.28); c.lineTo(d * .2, 1.6); c.quadraticCurveTo(d * .05, .8, 0, 0); c.stroke(); c.fill() }
+    for (const d of [-1, 1]) { c.fillStyle = '#e0243c'; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(d * .5, -.95, d * 1.4, -.8, d * 1.3, 0); c.bezierCurveTo(d * 1.4, .7, d * .5, .6, 0, 0); c.stroke(); c.fill(); c.fillStyle = '#a30d26'; c.beginPath(); c.ellipse(d * .78, -.05, .28, .17, 0, 0, TAU); c.fill() }
+    c.fillStyle = '#ff4a5e'; c.beginPath(); c.arc(0, 0, .28, 0, TAU); c.stroke(); c.fill(); c.restore()
+  }
   function basketBack() { g.fillStyle = '#4a1a10'; g.beginPath(); g.ellipse(0, 0, 420, 62, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#b9763a'; g.lineWidth = 12; g.beginPath(); g.ellipse(0, -2, 414, 57, 0, Math.PI, TAU); g.stroke() }
   let front
   function makeFront() {
@@ -108,54 +126,79 @@ const Fair = (() => {
       const o = r % 2 ? 0 : 17, X = i * 34 + o, bow = 62 * Math.sqrt(Math.max(0, 1 - (X / 430) ** 2)), Y = r * 25 - 6 + bow * (1 - r * .02)
       x.fillStyle = ['#e0a860', '#d49a52', '#ebb873'][(i * 7 + r * 3 + 99) % 3]; x.beginPath(); x.roundRect(X - 15, Y, 31, 21, 8); x.fill(); x.fillStyle = '#7a431c55'; x.fillRect(X - 15, Y + 15, 31, 6)
     }
-    const q = x.createLinearGradient(-420, 0, 420, 0); q.addColorStop(0, '#2b0610aa'); q.addColorStop(.25, '#2b061000'); q.addColorStop(.7, '#2b061000'); q.addColorStop(1, '#2b0610aa'); x.fillStyle = q; x.fillRect(-430, -10, 860, 300); x.restore()
+    const q = x.createLinearGradient(-420, 0, 420, 0); q.addColorStop(0, '#0b2a20aa'); q.addColorStop(.25, '#0b2a2000'); q.addColorStop(.7, '#0b2a2000'); q.addColorStop(1, '#0b2a20aa'); x.fillStyle = q; x.fillRect(-430, -10, 860, 300); x.restore()
     shape(); x.strokeStyle = INK; x.lineWidth = 7; x.stroke()
     for (const [c, w] of [[INK, 34], ['#e9b56b', 24], ['#f8d79b', 7]]) { x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.ellipse(0, 0, 420, 62, 0, .02, Math.PI - .02); x.stroke() }
-    x.strokeStyle = '#a5672c'; x.lineWidth = 4; for (let i = 1; i < 30; i++) { const a = i / 30 * Math.PI, X = Math.cos(a) * 420, Y = Math.sin(a) * 62; x.beginPath(); x.moveTo(X - 6, Y - 10); x.lineTo(X + 6, Y + 11); x.stroke() }
+    const rim = t => { const A = Math.PI * (1 - t); return [Math.cos(A) * 418, Math.sin(A) * 60] }
+    garland(x, rim, 120, 25); for (let i = 1; i < 16; i++) if (i !== 8) { const [X, Y] = rim(i / 16); ball(x, X, Y + 3, i % 2 ? 10 : 12, ['#e0243c', '#ffc72c', '#fff8ec'][i % 3]) }
     // ป้าย
     x.fillStyle = INK; x.beginPath(); x.roundRect(-158, 104, 316, 104, 20); x.fill(); x.fillStyle = '#c8102e'; x.beginPath(); x.roundRect(-151, 111, 302, 90, 15); x.fill(); x.strokeStyle = '#ffc72c'; x.lineWidth = 4; x.beginPath(); x.roundRect(-142, 120, 284, 72, 10); x.stroke()
-    x.fillStyle = '#ffc72c'; x.font = '600 46px Mitr,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('ไข่เสี่ยงโชค', 0, 160)
+    x.fillStyle = '#ffc72c'; x.font = '600 46px Mitr,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('ไข่เสี่ยงโชค', 0, 160); bow(x, 0, 58, 34)
   }
   let stand
-  function makeStand() { stand = mk(1130, 620); const x = stand.getContext('2d'); x.translate(565, -170); table(x) }
+  function makeStand() { stand = mk(1130, 620); const x = stand.getContext('2d'); x.translate(565, -160); table(x) }
   function table(c) {
     c.fillStyle = INK; c.beginPath(); c.roundRect(-536, 196, 1072, 900, 18); c.fill()
     c.save(); c.beginPath(); c.roundRect(-529, 203, 1058, 900, 14); c.clip()
     for (let i = 0; i < 14; i++) { c.fillStyle = i % 2 ? '#fff1d6' : '#d81e3a'; c.fillRect(-529 + i * 76, 203, 76, 900) }
-    c.fillStyle = '#2b061026'; c.fillRect(-529, 203, 1058, 40); c.restore()
+    c.fillStyle = '#0b2a2026'; c.fillRect(-529, 203, 1058, 40); c.restore()
     c.fillStyle = '#8a4b22'; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.roundRect(-556, 178, 1112, 38, 12); c.fill(); c.stroke()
     c.fillStyle = '#b26a35'; c.fillRect(-546, 184, 1092, 9)
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-556, 192); for (let i = 0; i < 22; i++) { const X = -556 + i * 50.6; c.quadraticCurveTo(X + 25, 192 + [26, 14, 34, 18][i % 4], X + 50.6, 192) } c.lineTo(552, 180); c.quadraticCurveTo(0, 168, -552, 180); c.fill()
   }
 
   // ---------- ฉากหลัง ----------
-  function wheelSil(c, x, y, r) {
-    c.strokeStyle = c.fillStyle = '#6d0a1f'; c.lineWidth = r * .035; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.lineWidth = r * .02; c.beginPath(); c.arc(x, y, r * .86, 0, TAU); c.stroke()
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .1, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; c.beginPath(); c.moveTo(x, y); c.lineTo(X, Y); c.stroke(); c.beginPath(); c.roundRect(X - r * .075, Y, r * .15, r * .13, r * .03); c.fill() }
-    c.lineWidth = r * .06; c.beginPath(); c.moveTo(x - r * .5, y + r * 1.35); c.lineTo(x, y); c.lineTo(x + r * .5, y + r * 1.35); c.stroke()
+  function pine(c, x, y, h, lit) { // ต้นสนมีหิมะเกาะ
+    c.fillStyle = '#3a2a1c'; c.fillRect(x - h * .035, y - h * .1, h * .07, h * .12)
+    for (let i = 0; i < 4; i++) {
+      const b = y - h * (.08 + i * .2), t = b - h * (.36 - i * .02), w = h * (.31 - i * .062)
+      c.fillStyle = lit ? ['#0a4631', '#0c5238', '#0e5f40', '#117049'][i] : ['#07382c', '#083f31', '#094636', '#0a4d3b'][i]
+      c.beginPath(); c.moveTo(x, t); c.quadraticCurveTo(x + w * .35, b - h * .1, x + w, b); c.quadraticCurveTo(x, b + h * .045, x - w, b); c.quadraticCurveTo(x - w * .35, b - h * .1, x, t); c.fill()
+      c.fillStyle = lit ? '#e8f6f6cc' : '#cfe8e888'; c.beginPath(); c.moveTo(x, t); c.quadraticCurveTo(x + w * .2, t + h * .1, x + w * .42, t + h * .15); c.quadraticCurveTo(x + w * .2, t + h * .12, x + w * .06, t + h * .17); c.quadraticCurveTo(x - w * .14, t + h * .11, x - w * .4, t + h * .15); c.quadraticCurveTo(x - w * .2, t + h * .1, x, t); c.fill()
+    }
   }
-  function chedi(c, x, y, h) { c.fillStyle = '#6d0a1f'; c.beginPath(); c.moveTo(x, y - h); c.quadraticCurveTo(x + h * .03, y - h * .5, x + h * .12, y - h * .42); c.bezierCurveTo(x + h * .25, y - h * .34, x + h * .22, y - h * .2, x + h * .3, y - h * .16); c.lineTo(x + h * .4, y); c.lineTo(x - h * .4, y); c.lineTo(x - h * .3, y - h * .16); c.bezierCurveTo(x - h * .22, y - h * .2, x - h * .25, y - h * .34, x - h * .12, y - h * .42); c.quadraticCurveTo(x - h * .03, y - h * .5, x, y - h); c.fill() }
-  function tent(c, x, y, w) { c.fillStyle = '#7d0d25'; c.beginPath(); c.moveTo(x, y - w * .62); c.quadraticCurveTo(x + w * .1, y - w * .3, x + w * .5, y - w * .26); c.lineTo(x + w * .44, y); c.lineTo(x - w * .44, y); c.lineTo(x - w * .5, y - w * .26); c.quadraticCurveTo(x - w * .1, y - w * .3, x, y - w * .62); c.fill() }
-  let glow
+  function star(c, x, y, r) { c.fillStyle = '#ffd34d'; c.beginPath(); for (let i = 0; i < 10; i++) { const k = i % 2 ? r * .45 : r, a = i * Math.PI / 5; c.lineTo(x + Math.sin(a) * k, y - Math.cos(a) * k) } c.fill() }
+  function house(c, x, y, w, col) {
+    const h = w * .62; c.fillStyle = col; c.fillRect(x - w / 2, y - h, w, h)
+    c.fillStyle = '#eef8fa'; c.beginPath(); c.moveTo(x - w * .62, y - h + w * .04); c.lineTo(x, y - h - w * .46); c.lineTo(x + w * .62, y - h + w * .04); c.quadraticCurveTo(x + w * .3, y - h - w * .02, x, y - h + w * .03); c.quadraticCurveTo(x - w * .3, y - h - w * .02, x - w * .62, y - h + w * .04); c.fill()
+    c.fillStyle = col; c.fillRect(x + w * .2, y - h - w * .5, w * .13, w * .28); c.fillStyle = '#eef8fa'; c.fillRect(x + w * .18, y - h - w * .53, w * .17, w * .06)
+    c.fillStyle = '#ffce5c'; for (const X of [-.3, .14]) { c.fillRect(x + w * X, y - h * .68, w * .17, w * .18) } c.fillStyle = '#7a2a1c'; c.fillRect(x - w * .065, y - h * .5, w * .13, h * .5)
+    c.strokeStyle = col; c.lineWidth = w * .018; c.beginPath(); for (const X of [-.3, .14]) { c.moveTo(x + w * (X + .085), y - h * .68); c.lineTo(x + w * (X + .085), y - h * .68 + w * .18); c.moveTo(x + w * X, y - h * .68 + w * .09); c.lineTo(x + w * (X + .17), y - h * .68 + w * .09) } c.stroke()
+  }
+  let glow = []
+  // หิมะ: ภาพ 2 แผ่นเลื่อนลงวนไป ไม่ต้องวาดใหม่ทุกเฟรม
+  const snow = []
+  function makeSnow(w, h) { snow.forEach((c, k) => { c.width = w / 2; c.height = h; const x = c.getContext('2d'), n = Math.round(w * h / (k ? 26000 : 15000)); x.fillStyle = '#fff'; for (let i = 0; i < n; i++) { const X = Math.random() * w / 2, Y = Math.random() * h / 2, r = k ? rnd(1.2, 2.4) : rnd(.6, 1.3); x.globalAlpha = rnd(.45, .95); for (const o of [0, h / 2]) { x.beginPath(); x.arc(X, Y + o, r, 0, TAU); x.fill() } } }) }
   function resize() {
     const d = Math.min(devicePixelRatio || 1, 1.5, 2000 / Math.max(cv.clientWidth, cv.clientHeight, 1)), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return
     cv.width = W = Math.round(w * d); cv.height = H = Math.round(h * d); dirty = true; lampAt = 0
     const tall = W < H || w < 700
     V = tall ? { s: Math.min(W / 1130, H * .52 / 960), x: W / 2, y: H * .5 - 230 * Math.min(W / 1130, H * .52 / 960), cut: H * .5 } : { s: Math.min(H / 940, W * .6 / 1130), x: W * .305, y: H * .74, cut: H }
     bg.width = W; bg.height = H; const c = bg.getContext('2d'), u = Math.min(W, H) / 900
-    const q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#4d0618'); q.addColorStop(.5, '#a90d29'); q.addColorStop(.86, '#d8232f'); q.addColorStop(1, '#ec5a2f'); c.fillStyle = q; c.fillRect(0, 0, W, H)
-    c.fillStyle = '#ffd98a'; for (let i = 0; i < 70; i++) { c.globalAlpha = rnd(.15, .6); c.beginPath(); c.arc(Math.random() * W, Math.random() * H * .5, rnd(.7, 2) * u, 0, TAU); c.fill() } c.globalAlpha = 1
-    const G = H * .93; c.globalAlpha = .75; wheelSil(c, W * .84, G - 390 * u, 285 * u); chedi(c, W * .06, G + 10 * u, 520 * u); chedi(c, W * .13, G + 10 * u, 300 * u); c.globalAlpha = 1
-    for (const [x, k] of [[.6, 230], [.72, 300], [.97, 280], [.26, 280], [.44, 220]]) tent(c, W * x, G + 8 * u, k * u)
-    c.fillStyle = '#5d0819'; c.beginPath(); c.moveTo(0, G); c.quadraticCurveTo(W * .5, G - 26 * u, W, G); c.lineTo(W, H); c.lineTo(0, H); c.fill()
-    // ธงราวและไฟราว
-    bulbs = []; const COL = ['#ffc72c', '#fff6da', '#19b5a5', '#ff8a3d', '#ff6f91']
-    const rope = (x0, y0, x1, y1, sag, n, flag) => { const P = t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + sag * 4 * t * (1 - t)]; c.strokeStyle = '#2b0610'; c.lineWidth = 3 * u; c.beginPath(); for (let i = 0; i <= 40; i++) c.lineTo(...P(i / 40)); c.stroke()
-      for (let i = 0; i < n; i++) { const t = (i + .5) / n, [X, Y] = P(t); if (flag) { c.fillStyle = COL[i % 5]; c.beginPath(); c.moveTo(X - 15 * u, Y); c.lineTo(X + 15 * u, Y); c.lineTo(X, Y + 34 * u); c.fill() } else bulbs.push([X, Y + 9 * u, i * 1.7 + x0]) } }
-    const k = Math.max(3, Math.round(W / (420 * u)))
-    for (let i = 0; i < k; i++) rope(W * i / k, -6, W * (i + 1) / k, -6, 46 * u, 9, true)
-    for (let i = 0; i < k - 1; i++) rope(W * i / (k - 1), 16 * u, W * (i + 1) / (k - 1), 16 * u, 78 * u, 9, false)
-    glow = mk(80, 80); const o = glow.getContext('2d'), e = o.createRadialGradient(40, 40, 2, 40, 40, 40); e.addColorStop(0, '#fff3c4'); e.addColorStop(.16, '#ffd25e'); e.addColorStop(.3, '#ffb03055'); e.addColorStop(1, '#ffb03000'); o.fillStyle = e; o.fillRect(0, 0, 80, 80); glow.u = u
-    lamp.width = W; lamp.height = Math.ceil(170 * u); lamp.style.height = lamp.height / d + 'px'
+    let q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#04211f'); q.addColorStop(.45, '#0a433b'); q.addColorStop(.8, '#15705c'); q.addColorStop(1, '#3f9a80'); c.fillStyle = q; c.fillRect(0, 0, W, H)
+    c.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { c.globalAlpha = rnd(.15, .7); c.beginPath(); c.arc(Math.random() * W, Math.random() * H * .55, rnd(.6, 1.9) * u, 0, TAU); c.fill() } c.globalAlpha = 1
+    // เนินหิมะ หมู่บ้าน และต้นสน
+    const G = H * .9, hill = (y, h, col, p) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); c.lineTo(0, y); for (let i = 0; i <= 40; i++) c.lineTo(W * i / 40, y - Math.sin(i / 40 * Math.PI * 2 * 1.3 + p) * h * u); c.lineTo(W, H); c.fill() }
+    c.globalAlpha = .55; for (let i = 0; i < 26; i++) pine(c, W * (i + rnd(.2, .8)) / 26, G - 44 * u, rnd(120, 230) * u); c.globalAlpha = 1
+    hill(G - 62 * u, 20, '#5fae9c', 1.2)
+    for (const [x, w, col] of [[.6, 118, '#7d2430'], [.69, 100, '#8a5a34'], [.785, 128, '#2f5a63'], [.955, 116, '#7d2430'], [.045, 120, '#8a5a34']]) house(c, W * x, G - 50 * u - 18 * u * Math.sin(x * TAU * 1.3 + 1.2), w * u, col)
+    hill(G - 22 * u, 14, '#a9d8d0', 3.2)
+    const T = tall ? .9 : .885, th = 470 * u, ty = G + 14 * u; pine(c, W * T, ty, th, true); pine(c, W * .015, ty, 380 * u, true); pine(c, W * .985, ty + 10 * u, 250 * u, true); pine(c, W * .545, ty + 6 * u, 190 * u, true)
+    hill(G + 14 * u, 9, '#eef8fa', 5)
+    // ไฟราวใบสน และลูกบอลห้อย
+    bulbs = []; const rope = (x0, x1, y, sag) => t => [x0 + (x1 - x0) * t, y + sag * 4 * t * (1 - t)]
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 4 + r; i++) { const f = (i + .5) / (4 + r) * 2 - 1, y = ty - th * (.17 + (3 - r) * .2) + (1 - f * f) * th * .035; bulbs.push([W * T + f * th * (.22 - (3 - r) * .05), y, i * 2 + r, (i + r) % 4, .42]) }
+    star(c, W * T, ty - th * 1.0, 19 * u); bulbs.push([W * T, ty - th * 1.0, 0, 1, 1.5])
+    const k = Math.max(3, Math.round(W / (420 * u))), HANG = ['#e0243c', '#ffc72c', '#f4fbfb', '#1fa866']
+    for (let i = 0; i < k; i++) {
+      const P = rope(W * i / k, W * (i + 1) / k, 2 * u, 58 * u)
+      for (let j = 1; j < 6; j++) { const [X, Y] = P(j / 6), L = [34, 58, 42, 66, 30][j - 1] * u; c.strokeStyle = '#ffe08a'; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(X, Y); c.lineTo(X, Y + L); c.stroke(); ball(c, X, Y + L, 11 * u, HANG[(i + j) % 4]) }
+      garland(c, P, 70, 15 * u); for (let j = 0; j < 10; j++) { const [X, Y] = P((j + .5) / 10); bulbs.push([X, Y + 5 * u, j * 1.7 + i, (j + i) % 4, 1]) }
+    }
+    for (let i = 1; i < k; i++) bow(c, W * i / k, 13 * u, 17 * u)
+    glow = [['#ffd9d9', '#ff4a5e'], ['#fff3c4', '#ffc23d'], ['#e2f6ff', '#5cc6ff'], ['#ffffff', '#ffe9b8']].map(([a, b]) => { const s = mk(80, 80), o = s.getContext('2d'), e = o.createRadialGradient(40, 40, 2, 40, 40, 40); e.addColorStop(0, a); e.addColorStop(.17, b); e.addColorStop(.32, b + '50'); e.addColorStop(1, b + '00'); o.fillStyle = e; o.fillRect(0, 0, 80, 80); return s }); glow.u = u
+    makeSnow(w, h)
+    lamp.width = W; lamp.height = H; lamp.style.height = lamp.height / d + 'px'
     makeFront(); makeStand()
   }
 
@@ -166,7 +209,7 @@ const Fair = (() => {
   function burst() { for (let i = 0; i < 90; i++) { const a = rnd(0, TAU), v = rnd(200, 900); bits.push({ x: 0, y: TOP, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 260, r: rnd(5, 12), a: rnd(0, 6), w: rnd(-9, 9), c: COLORS[i % 7][0], t: rnd(1.1, 2) }) } }
   function card(w, k) {
     g.save(); g.translate(0, TOP); g.scale(k, k); g.rotate(-.02)
-    g.fillStyle = INK; g.beginPath(); g.roundRect(-256, -126, 512, 252, 24); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(-249, -119, 498, 238, 19); g.fill(); g.strokeStyle = '#c8102e'; g.lineWidth = 4; g.setLineDash([12, 9]); g.beginPath(); g.roundRect(-234, -104, 468, 208, 12); g.stroke(); g.setLineDash([])
+    g.fillStyle = INK; g.beginPath(); g.roundRect(-256, -126, 512, 252, 24); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(-249, -119, 498, 238, 19); g.fill(); g.strokeStyle = '#c8102e'; g.lineWidth = 4; g.setLineDash([12, 9]); g.beginPath(); g.roundRect(-234, -104, 468, 208, 12); g.stroke(); g.setLineDash([]); for (const d of [-1, 1]) { g.save(); g.translate(d * 236, d * 106); g.rotate(d < 0 ? 0 : Math.PI); for (const r of [.15, 1.25]) { g.save(); g.rotate(r); g.fillStyle = '#14803f'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(24, -24, 62, 0); g.quadraticCurveTo(24, 24, 0, 0); g.fill(); g.stroke(); g.restore() } for (const [X, Y] of [[0, 0], [15, 4], [4, 15]]) ball(g, X, Y, 9, '#e0243c'); g.restore() }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#c8102e'; g.font = '600 128px Mitr,sans-serif'; g.fillText(String(w.no).padStart(3, '0'), 0, -34)
     let f = 50; g.fillStyle = INK; do { g.font = `600 ${f}px Mitr,sans-serif`; f -= 2 } while (g.measureText(w.name).width > 436 && f > 18); g.fillText(w.name, 0, 66, 440); g.restore()
   }
@@ -176,10 +219,11 @@ const Fair = (() => {
     requestAnimationFrame(frame)
     if (!V || document.hidden) { last = now; return }
     const dt = Math.min(.04, (now - last) / 1000); last = now; const t = now / 1000
-    if (now - lampAt > 66) {
+    if (now - lampAt > 90) {
       lampAt = now; lg.clearRect(0, 0, W, lamp.height)
-      for (const [x, y, p] of bulbs) { const k = (56 + 14 * Math.sin(t * 2.6 + p)) * glow.u; lg.globalAlpha = .72 + .28 * Math.sin(t * 2.6 + p); lg.drawImage(glow, x - k / 2, y - k / 2, k, k) }
+      for (const [x, y, p, n, m] of bulbs) { const k = (56 + 14 * Math.sin(t * 2.6 + p)) * glow.u * m; lg.globalAlpha = .72 + .28 * Math.sin(t * 2.6 + p); lg.drawImage(glow[n], x - k / 2, y - k / 2, k, k) }
     }
+    snow.forEach((c, i) => { c.style.transform = `translate3d(${Math.sin(t * .35 + i * 2) * 14}px,${(t * (i ? 46 : 26)) % c.height - c.height}px,0)` })
     if (!act && awake <= 0 && !bits.length && !dirty) return // ไม่มีอะไรขยับ ไม่ต้องวาดใหม่
     dirty = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H)
     if (!stall) return
@@ -204,7 +248,7 @@ const Fair = (() => {
     if (awake > 0) { awake -= dt; if (awake <= 0 && eggs.some(e => Math.abs(e.y - e.py) > .6)) awake = .3; for (let i = 0; i < 2; i++) step(clamp(dt / 2, .004, .013)) }
     if (V.cut < H) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(0, 0, W, V.cut); g.restore(); g.clip() }
     if (a?.done || (egg && egg.sh > 0)) rays(t, a.done ? 1 : egg.sh * .7)
-    g.drawImage(stand, -565, 170); basketBack()
+    g.drawImage(stand, -565, 160); basketBack()
     const row = z => { for (const e of eggs) if (e.z === z) drawEgg(e, e.x, e.y, R, e.a) }
     row(0); row(1)
     lean += (clamp((hx - lastX) / Math.max(dt, .004) / 5200, -.13, .13) - lean) * Math.min(1, dt * 9); lastX = hx // แกว่งตามแรงเหวี่ยง
@@ -228,7 +272,7 @@ const Fair = (() => {
   return {
     init(canvas, snd) {
       cv = canvas; g = cv.getContext('2d'); bg = mk(1, 1); lamp = mk(1, 1); lg = lamp.getContext('2d')
-      bg.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'; lamp.style.cssText = 'position:fixed;left:0;top:0;width:100%'; cv.before(bg, lamp); if (snd) sound = snd; SPR = COLORS.flatMap((c, i) => [sprite(c, 0), sprite(c, i % 2 + 1)]); resize(); new ResizeObserver(resize).observe(cv); document.fonts.ready.then(resize); requestAnimationFrame(frame) },
+      bg.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'; lamp.style.cssText = 'position:fixed;left:0;top:0;width:100%'; for (let i = 0; i < 2; i++) { const c = mk(1, 1); c.style.cssText = 'position:fixed;left:-20px;top:0;width:calc(100% + 40px);height:200%;pointer-events:none;will-change:transform'; snow.push(c) } cv.before(bg, lamp, ...snow); if (snd) sound = snd; SPR = COLORS.flatMap((c, i) => [sprite(c, 0), sprite(c, [1, 3, 4, 4, 3, 2, 1][i])]); resize(); new ResizeObserver(resize).observe(cv); document.fonts.ready.then(resize); requestAnimationFrame(frame) },
     stall(on) { if (on !== stall) dirty = true; stall = on; if (!on) { act = null; bits = [] } },
     eggs(n) { setEggs(n); dirty = true }, count: () => eggs.length, pull, clear() { act = null },
   }

@@ -2,13 +2,13 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ผู้จัดงานจับสลาก</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.png">
 <style>
-#login{min-height:100dvh;background:var(--red);display:grid;place-items:center;padding:16px}
+#login{min-height:100dvh;background-attachment:fixed;display:grid;place-items:center;padding:16px}
 #login form{background:#fff;border-radius:20px;padding:28px 24px;width:100%;max-width:380px}
 #login h1{font-size:26px;margin-bottom:18px}#login button{width:100%}
-header{background:var(--red);color:#fff}
+header{background:url(/lights.svg) top center/360px 64px repeat-x,linear-gradient(#06302a,var(--pine));color:#fff;padding-top:44px}
 .in{max-width:920px;margin:auto;padding:20px 16px}
 .bk{min-height:44px;padding:6px 16px;margin-bottom:12px;font-weight:400}header .bk{background:var(--deep)}
-header .hq{background:var(--deep)}#sum{background:#f7eef0;border-radius:12px;padding:12px 16px}#sum.bad{background:var(--gold)}
+header .hq{background:var(--deep)}#sum{background:#edf5f0;border-radius:12px;padding:12px 16px}#sum.bad{background:var(--gold)}
 header .row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 header h1{font-size:26px;flex:1 1 260px}
 .stats{margin-top:8px;font-size:17px}.stats b{font-weight:600;color:var(--gold);font-size:22px;padding:0 2px}
@@ -22,18 +22,18 @@ nav button[aria-selected=true]{color:var(--red);font-weight:600;border-color:var
 .done h3{color:var(--soft)}
 .big{width:100%;margin-bottom:8px;min-height:54px}
 .empty{text-align:center;color:var(--soft);padding:40px 0}
-.tag{font-size:14px;padding:2px 10px;border-radius:99px;background:#f7eef0;font-weight:400;white-space:nowrap}.tag.g{background:var(--gold)}
+.tag{font-size:14px;padding:2px 10px;border-radius:99px;background:#edf5f0;font-weight:400;white-space:nowrap}.tag.g{background:var(--gold)}
 .num{color:var(--red);font-weight:600;font-variant-numeric:tabular-nums}
 .sub{font-size:18px;margin:26px 0 0;padding-bottom:6px;border-bottom:2px solid var(--ink)}
 #q{width:100%;margin-bottom:8px}
-dialog{border:0;border-radius:20px;padding:24px;width:min(420px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:#2b0610b0}
+dialog{border:0;border-radius:20px;padding:24px;width:min(420px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:#0b2a20b0}
 dialog h2{font-size:22px;margin-bottom:14px}dialog .acts{margin-top:16px}dialog .acts button{flex:1}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;max-width:calc(100vw - 32px);width:max-content;z-index:9}
 .set{display:grid;gap:10px;padding-top:8px}.set .btn,.set button{justify-content:flex-start;width:100%}
 .danger{color:var(--red)!important}
 @media(max-width:620px){.item{grid-template-columns:1fr}.acts{justify-content:flex-start}.go{flex:1}nav button{font-size:15px}}
 </style></head><body>
-<div id="login" hidden><form><a class="btn plain bk" href="/">← กลับ</a><h1>ผู้จัดงาน</h1><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="err" id="lerr" role="alert"></p><button>เข้าสู่ระบบ</button></form></div>
+<div id="login" class="xmas" hidden><form><a class="btn plain bk" href="/">← กลับ</a><h1>ผู้จัดงาน</h1><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="err" id="lerr" role="alert"></p><button>เข้าสู่ระบบ</button></form></div>
 <div id="app" hidden>
 <header><div class="in"><button class="bk" id="bk">← กลับ</button><div class="row"><h1 id="title"></h1><div class="acts"><a class="btn hq" href="/screen#qr" target="wheel">จอ QR</a><a class="btn gold" href="/screen#wheel" target="wheel">เริ่มจับรางวัล</a></div></div><p class="stats" id="stats"></p></div></header>
 <nav><div class="in" role="tablist"><button data-tab="prizes">ของรางวัล</button><button data-tab="wins">ผู้โชคดี</button><button data-tab="people">ผู้ร่วมงาน</button><button data-tab="set">ตั้งค่า</button></div></nav>
